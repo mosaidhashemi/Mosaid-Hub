@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { authenticate, CORS_HEADERS, json, serializeItem, siteOrigin } from "@/lib/api";
 import { MEDIA_BUCKET } from "@/lib/env";
-import { listItems } from "@/lib/items";
+import { getCollectionBySlug, listItems } from "@/lib/items";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isItemType, ITEM_COLUMNS, type Item } from "@/lib/types";
 import { parseTags, randomSuffix, safeFileName, slugify } from "@/lib/utils";
@@ -13,7 +13,7 @@ export function OPTIONS() {
 }
 
 /**
- * GET /api/v1/items?type=prompt|image|video|data&tag=…&q=…&featured=1&limit=24&offset=0
+ * GET /api/v1/items?type=prompt|image|video|data&tag=…&q=…&collection=…&featured=1&limit=24&offset=0
  * Ohne Schlüssel: nur öffentliche Einträge. Mit Schlüssel: auch private.
  */
 export async function GET(request: NextRequest) {
@@ -32,7 +32,15 @@ export async function GET(request: NextRequest) {
   const includePrivate = isKey && params.get("include_private") !== "false";
 
   try {
+    const collectionSlug = params.get("collection");
+    let collectionId: string | undefined;
+    if (collectionSlug) {
+      const collection = await getCollectionBySlug(supabase, collectionSlug);
+      if (!collection) return json({ error: "Sammlung nicht gefunden." }, { status: 404 });
+      collectionId = collection.id;
+    }
     const result = await listItems(supabase, {
+      collectionId,
       type,
       tag: params.get("tag") || undefined,
       q: params.get("q") || undefined,
@@ -69,6 +77,7 @@ type CreateBody = {
   file_url?: string;
   is_public?: boolean;
   is_featured?: boolean;
+  parent_id?: string;
 };
 
 /** POST /api/v1/items – neuen Eintrag anlegen (API-Schlüssel mit Bereich "write"). */
@@ -140,6 +149,7 @@ export async function POST(request: NextRequest) {
     params: body.params && typeof body.params === "object" ? body.params : {},
     data: body.data ?? null,
     tags: Array.isArray(body.tags) ? parseTags(body.tags.join(",")) : parseTags(body.tags ?? ""),
+    parent_id: typeof body.parent_id === "string" ? body.parent_id : null,
     external_url: body.external_url ?? null,
     file_path: filePath,
     file_mime: fileMime,

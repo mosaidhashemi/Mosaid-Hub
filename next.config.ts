@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [{ source: "/bibliothek", destination: "/", permanent: false }];
+  },
   async headers() {
     return [
       {

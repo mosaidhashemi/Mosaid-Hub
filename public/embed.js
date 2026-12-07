@@ -1,7 +1,7 @@
 /*!
  * Mosaid Hub – Einbettung
  * <script src="https://DEINE-ADRESSE/embed.js" data-type="image" data-tag="marketing" data-limit="12" data-theme="light"></script>
- * Optionale Attribute: data-type (prompt|image|video|data), data-tag, data-q, data-limit, data-featured="1",
+ * Optionale Attribute: data-type (prompt|image|video|data), data-tag, data-collection, data-q, data-limit, data-featured="1",
  * data-theme (dark|light), data-target (CSS-Selektor eines Containers statt direkt nach dem Script)
  */
 (function () {
@@ -13,7 +13,7 @@
   var id = "mh-" + Math.random().toString(36).slice(2, 10);
 
   var params = new URLSearchParams();
-  ["type", "tag", "q", "limit", "featured", "theme"].forEach(function (key) {
+  ["type", "tag", "collection", "q", "limit", "featured", "theme"].forEach(function (key) {
     if (ds[key]) params.set(key, ds[key]);
   });
   params.set("id", id);

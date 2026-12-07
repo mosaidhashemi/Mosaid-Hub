@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Mosaid Hub",
-    template: "%s · Mosaid Hub",
+    default: BRAND.full,
+    template: `%s · ${BRAND.full}`,
   },
-  description: "Meine persönliche Bibliothek für Prompts, Bilder, Videos und Daten.",
+  description: BRAND.description,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

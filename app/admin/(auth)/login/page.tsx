@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { LogoMark } from "@/components/Logo";
+import { BRAND } from "@/lib/brand";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Anmelden", robots: { index: false } };
@@ -11,12 +13,19 @@ export default async function LoginPage({
   const sp = await searchParams;
   const confirmError = sp.fehler === "bestaetigung";
   return (
-    <main className="grid flex-1 place-items-center px-5 py-16">
-      <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6">
-        <h1 className="mb-1 text-2xl font-bold">Mosaid Hub</h1>
-        <p className="mb-6 text-sm text-muted">Anmelden, um deine Bibliothek zu verwalten.</p>
+    <main className="stars relative grid min-h-screen place-items-center px-5 py-16">
+      <div className="glass-frame relative z-10 w-full max-w-sm rounded-[26px] p-7">
+        <div className="mb-6 flex items-center gap-3">
+          <LogoMark size={40} />
+          <div>
+            <h1 className="text-xl font-extrabold tracking-[0.06em]">
+              {BRAND.primary} <span className="font-semibold text-muted">{BRAND.secondary}</span>
+            </h1>
+            <p className="text-sm text-muted">Anmelden, um deinen Workspace zu verwalten.</p>
+          </div>
+        </div>
         {confirmError && (
-          <p className="mb-4 rounded-lg border border-danger/40 p-3 text-sm text-danger">
+          <p className="mb-4 rounded-xl border border-danger/40 p-3 text-sm text-danger">
             Der Bestätigungslink ist ungültig oder abgelaufen. Bitte melde dich an oder registriere dich erneut.
           </p>
         )}

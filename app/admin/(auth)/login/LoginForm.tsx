@@ -84,7 +84,7 @@ export function LoginForm() {
           {message.text}
         </p>
       )}
-      <button type="submit" disabled={busy} className="btn btn-primary mt-2">
+      <button type="submit" disabled={busy} className="btn btn-gradient mt-2 !py-3">
         {busy ? "Bitte warten …" : mode === "login" ? "Anmelden" : "Konto erstellen"}
       </button>
       <button

@@ -4,7 +4,16 @@ import { useState } from "react";
 import { CopyButton } from "@/components/CopyButton";
 import { ITEM_TYPES, TYPE_LABELS } from "@/lib/types";
 
-export function EmbedSnippet({ origin, tags }: { origin: string; tags: string[] }) {
+export function EmbedSnippet({
+  origin,
+  tags,
+  collections = [],
+}: {
+  origin: string;
+  tags: string[];
+  collections?: { slug: string; name: string }[];
+}) {
+  const [collection, setCollection] = useState("");
   const [type, setType] = useState("");
   const [tag, setTag] = useState("");
   const [limit, setLimit] = useState("12");
@@ -12,6 +21,7 @@ export function EmbedSnippet({ origin, tags }: { origin: string; tags: string[] 
   const [featured, setFeatured] = useState(false);
 
   const attrs = [
+    collection && `data-collection="${collection}"`,
     type && `data-type="${type}"`,
     tag && `data-tag="${tag}"`,
     limit && `data-limit="${limit}"`,
@@ -21,6 +31,7 @@ export function EmbedSnippet({ origin, tags }: { origin: string; tags: string[] 
   const snippet = `<script src="${origin}/embed.js" ${attrs.join(" ")}></script>`;
 
   const query = new URLSearchParams();
+  if (collection) query.set("collection", collection);
   if (type) query.set("type", type);
   if (tag) query.set("tag", tag);
   if (featured) query.set("featured", "1");
@@ -31,7 +42,18 @@ export function EmbedSnippet({ origin, tags }: { origin: string; tags: string[] 
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <label className="flex flex-col gap-1 text-sm">
+          Sammlung
+          <select value={collection} onChange={(e) => setCollection(e.target.value)} className="input">
+            <option value="">Alle</option>
+            {collections.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex flex-col gap-1 text-sm">
           Art
           <select value={type} onChange={(e) => setType(e.target.value)} className="input">
@@ -83,7 +105,7 @@ export function EmbedSnippet({ origin, tags }: { origin: string; tags: string[] 
           <h2 className="font-semibold">1. Script-Schnipsel (in jede Website einfügen)</h2>
           <CopyButton text={snippet} />
         </div>
-        <pre className="overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-xs">{snippet}</pre>
+        <pre className="glass overflow-x-auto rounded-2xl p-4 font-mono text-xs">{snippet}</pre>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -91,7 +113,7 @@ export function EmbedSnippet({ origin, tags }: { origin: string; tags: string[] 
           <h2 className="font-semibold">2. JSON-API (für eigene Darstellung)</h2>
           <CopyButton text={apiUrl} />
         </div>
-        <pre className="overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-xs">{apiUrl}</pre>
+        <pre className="glass overflow-x-auto rounded-2xl p-4 font-mono text-xs">{apiUrl}</pre>
         <p className="text-xs text-muted">
           Ohne Schlüssel nur öffentliche Einträge. Mit Header{" "}
           <code className="font-mono">Authorization: Bearer mh_…</code> (Einstellungen → API-Schlüssel) auch private.
@@ -105,7 +127,7 @@ export function EmbedSnippet({ origin, tags }: { origin: string; tags: string[] 
           key={previewQuery.toString()}
           src={`/embed?${previewQuery.toString()}`}
           title="Vorschau"
-          className="h-[520px] w-full rounded-xl border border-line"
+          className="h-[560px] w-full rounded-2xl border border-line"
         />
       </div>
     </div>

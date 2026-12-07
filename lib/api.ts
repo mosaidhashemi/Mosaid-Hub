@@ -104,6 +104,7 @@ export async function serializeItem(
     tags: item.tags,
     is_public: item.is_public,
     is_featured: item.is_featured,
+    parent_id: item.parent_id,
     file_url: fileUrl,
     file_mime: item.file_mime,
     thumb_url: thumbUrl,

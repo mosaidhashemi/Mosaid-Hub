@@ -1,51 +1,85 @@
+import { Eye, Lock, Pencil, Star, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/CopyButton";
+import { FavoriteButton } from "@/components/hub/FavoriteButton";
 import { ItemPreview } from "@/components/ItemPreview";
 import { TypeBadge } from "@/components/TypeBadge";
 import type { Item } from "@/lib/types";
 
-export function ItemCard({ item, newTab = false }: { item: Item; newTab?: boolean }) {
+export function ItemCard({
+  item,
+  isAdmin = false,
+  newTab = false,
+}: {
+  item: Item;
+  isAdmin?: boolean;
+  newTab?: boolean;
+}) {
   const href = `/eintrag/${item.slug}`;
   const linkProps = newTab ? { target: "_blank", rel: "noopener" } : {};
+  const caption = item.description || item.prompt;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-accent/60">
-      <Link href={href} {...linkProps} className="block aspect-[4/3] overflow-hidden bg-surface-2">
-        <ItemPreview item={item} className="transition duration-300 group-hover:scale-[1.02]" />
-      </Link>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <TypeBadge type={item.type} />
-          {item.model && <span className="truncate text-xs text-muted">{item.model}</span>}
-        </div>
-        <h3 className="text-base font-semibold leading-snug">
-          <Link href={href} {...linkProps} className="hover:text-accent">
-            {item.title}
-          </Link>
-        </h3>
-        {item.prompt && (
-          <p className="line-clamp-3 font-mono text-xs leading-relaxed text-muted">{item.prompt}</p>
+    <article className="glass glow-hover group relative flex flex-col rounded-[22px] p-2">
+      <Link href={href} {...linkProps} className="relative block aspect-[16/10] overflow-hidden rounded-[16px] bg-black/30">
+        <ItemPreview item={item} className="transition duration-500 group-hover:scale-[1.03]" />
+        <span className="absolute left-3 top-3 flex gap-1.5">
+          <TypeBadge type={item.type} overlay />
+          {isAdmin && !item.is_public && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2 py-0.5 text-[11px] text-white backdrop-blur-md">
+              <Lock className="h-3 w-3" /> Privat
+            </span>
+          )}
+        </span>
+        {!isAdmin && item.is_featured && (
+          <Star className="absolute right-3 top-3 h-4 w-4 fill-amber-300 text-amber-300 drop-shadow" />
         )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <div className="flex min-w-0 flex-wrap gap-1">
-            {item.tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="truncate rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted">
-                #{tag}
-              </span>
-            ))}
-          </div>
-          {item.prompt && <CopyButton text={item.prompt} label="Prompt kopieren" />}
+      </Link>
+      {isAdmin && (
+        <span className="absolute right-5 top-5 z-10">
+          <FavoriteButton
+            itemId={item.id}
+            initial={item.is_featured}
+            className="grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-md transition hover:bg-black/60"
+          />
+        </span>
+      )}
+
+      <div className="flex flex-1 flex-col gap-3 px-2.5 pb-2 pt-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-[15px] font-semibold">
+            <Link href={href} {...linkProps} className="hover:text-cyan-200">
+              {item.title}
+            </Link>
+          </h3>
+          {caption && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">{caption}</p>}
+        </div>
+        <div className="mt-auto flex flex-wrap items-center gap-1.5">
+          {item.prompt && <CopyButton text={item.prompt} />}
+          <Link href={href} {...linkProps} className="btn btn-glass btn-sm">
+            <Eye className="h-3.5 w-3.5" /> Vorschau
+          </Link>
+          {isAdmin && (
+            <>
+              <Link href={`/admin/${item.id}`} className="btn btn-glass btn-sm !px-2.5" title="Bearbeiten">
+                <Pencil className="h-3.5 w-3.5" />
+              </Link>
+              <Link href={`/studio?remix=${item.id}`} className="btn btn-glass btn-sm !px-2.5" title="Ergänzen / Remixen">
+                <WandSparkles className="h-3.5 w-3.5" />
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </article>
   );
 }
 
-export function ItemGrid({ items, newTab = false }: { items: Item[]; newTab?: boolean }) {
+export function ItemGrid({ items, isAdmin = false, newTab = false }: { items: Item[]; isAdmin?: boolean; newTab?: boolean }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
       {items.map((item) => (
-        <ItemCard key={item.id} item={item} newTab={newTab} />
+        <ItemCard key={item.id} item={item} isAdmin={isAdmin} newTab={newTab} />
       ))}
     </div>
   );

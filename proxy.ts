@@ -24,11 +24,14 @@ export async function proxy(request: NextRequest) {
   });
 
   // Sitzung auffrischen (nicht entfernen – hält den Login aktiv)
-  const { data } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const loggedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
 
-  const isAdminArea = pathname.startsWith("/admin") && !pathname.startsWith("/admin/login");
-  if (isAdminArea && !data.user) {
+  const isAdminArea =
+    (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) ||
+    pathname.startsWith("/studio");
+  if (isAdminArea && !loggedIn) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";
@@ -39,6 +42,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Nur dort, wo eine Sitzung gebraucht wird
-  matcher: ["/admin/:path*", "/auth/:path*", "/api/media/:path*"],
+  // Überall dort, wo die Sitzung gebraucht wird – nicht für statische Dateien, Embed und öffentliche API
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|embed\\.js|embed|api/v1|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

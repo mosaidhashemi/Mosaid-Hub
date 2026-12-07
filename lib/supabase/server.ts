@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
 
 /** Supabase-Client mit der Sitzung des angemeldeten Nutzers (Server Components, Route Handler). */
@@ -25,12 +26,17 @@ export async function createClient() {
   });
 }
 
-/** Aktuellen Nutzer und Admin-Status ermitteln. */
-export async function getSessionInfo() {
+/** Aktuellen Nutzer und Admin-Status ermitteln (einmal pro Anfrage). */
+export const getSessionInfo = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) return { supabase, user: null, isAdmin: false };
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return { supabase, userId: null, email: null, isAdmin: false };
   const { data: isAdmin } = await supabase.rpc("is_admin");
-  return { supabase, user, isAdmin: Boolean(isAdmin) };
-}
+  return {
+    supabase,
+    userId: claims.sub as string,
+    email: (claims.email as string | undefined) ?? null,
+    isAdmin: Boolean(isAdmin),
+  };
+});

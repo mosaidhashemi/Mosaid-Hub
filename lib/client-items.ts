@@ -1,0 +1,133 @@
+"use client";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { MEDIA_BUCKET } from "@/lib/env";
+import type { ItemType } from "@/lib/types";
+import { randomSuffix, safeFileName, slugify } from "@/lib/utils";
+
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+export const MODEL_SUGGESTIONS = [
+  "Midjourney",
+  "GPT Image",
+  "Flux",
+  "Stable Diffusion",
+  "Ideogram",
+  "Krea",
+  "Kling",
+  "Runway",
+  "Sora",
+  "Veo",
+  "Seedance",
+  "ChatGPT",
+  "Claude",
+  "Gemini",
+];
+
+export function typeForFile(file: File | null | undefined): ItemType {
+  if (!file) return "prompt";
+  if (file.type.startsWith("image/")) return "image";
+  if (file.type.startsWith("video/")) return "video";
+  return "data";
+}
+
+export function titleFrom(text: string, fallback = "Neuer Eintrag") {
+  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, 7).join(" ");
+  if (!words) return fallback;
+  return words.length > 70 ? `${words.slice(0, 70)}…` : words;
+}
+
+export async function uploadItemFile(supabase: SupabaseClient, itemId: string, file: File, prefix = "") {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error(`„${file.name}“ ist größer als 50 MB. Lange Videos bitte bei YouTube/Vimeo hochladen und verlinken.`);
+  }
+  const path = `items/${itemId}/${prefix}${Date.now()}-${safeFileName(file.name)}`;
+  const { error } = await supabase.storage
+    .from(MEDIA_BUCKET)
+    .upload(path, file, { contentType: file.type || undefined, upsert: false });
+  if (error) throw new Error(`Upload fehlgeschlagen: ${error.message}`);
+  return path;
+}
+
+export type NewItemInput = {
+  type: ItemType;
+  title: string;
+  slug?: string;
+  description?: string | null;
+  prompt?: string | null;
+  negative_prompt?: string | null;
+  model?: string | null;
+  params?: Record<string, unknown>;
+  data?: unknown;
+  external_url?: string | null;
+  tags?: string[];
+  is_public?: boolean;
+  is_featured?: boolean;
+  parent_id?: string | null;
+  file?: File | null;
+  thumb?: File | null;
+  collectionIds?: string[];
+};
+
+/** Legt einen Eintrag an (inkl. Datei-Upload und Sammlungen) und gibt id + slug zurück. */
+export async function createItem(supabase: SupabaseClient, input: NewItemInput) {
+  const id = crypto.randomUUID();
+  const filePath = input.file ? await uploadItemFile(supabase, id, input.file) : null;
+  const thumbPath = input.thumb ? await uploadItemFile(supabase, id, input.thumb, "thumb-") : null;
+
+  const row = {
+    id,
+    type: input.type,
+    title: input.title.trim() || "Neuer Eintrag",
+    description: input.description?.trim() || null,
+    prompt: input.prompt?.trim() || null,
+    negative_prompt: input.negative_prompt?.trim() || null,
+    model: input.model?.trim() || null,
+    params: input.params ?? {},
+    data: input.data ?? null,
+    external_url: input.external_url?.trim() || null,
+    tags: input.tags ?? [],
+    is_public: Boolean(input.is_public),
+    is_featured: Boolean(input.is_featured),
+    parent_id: input.parent_id ?? null,
+    file_path: filePath,
+    file_mime: input.file ? input.file.type || "application/octet-stream" : null,
+    thumb_path: thumbPath,
+  };
+
+  const baseSlug = slugify(input.slug || row.title);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const slug = attempt === 0 ? baseSlug : `${baseSlug}-${randomSuffix()}`;
+    const { error } = await supabase.from("items").insert({ ...row, slug });
+    if (!error) {
+      if (input.collectionIds?.length) {
+        await supabase
+          .from("collection_items")
+          .insert(input.collectionIds.map((collection_id) => ({ collection_id, item_id: id })));
+      }
+      return { id, slug };
+    }
+    if (error.code !== "23505") throw new Error(error.message);
+  }
+  throw new Error("Kein freier Slug gefunden.");
+}
+
+/** Sammlungszuordnung eines Eintrags auf genau diese IDs setzen. */
+export async function setItemCollections(supabase: SupabaseClient, itemId: string, next: string[], current: string[]) {
+  const toAdd = next.filter((id) => !current.includes(id));
+  const toRemove = current.filter((id) => !next.includes(id));
+  if (toAdd.length) {
+    const { error } = await supabase
+      .from("collection_items")
+      .insert(toAdd.map((collection_id) => ({ collection_id, item_id: itemId })));
+    if (error) throw new Error(error.message);
+  }
+  if (toRemove.length) {
+    const { error } = await supabase
+      .from("collection_items")
+      .delete()
+      .eq("item_id", itemId)
+      .in("collection_id", toRemove);
+    if (error) throw new Error(error.message);
+  }
+}

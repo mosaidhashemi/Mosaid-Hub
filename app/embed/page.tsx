@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EmbedResizer } from "@/components/EmbedResizer";
 import { ItemGrid } from "@/components/ItemCard";
-import { listItems } from "@/lib/items";
+import { getCollectionBySlug, listItems } from "@/lib/items";
 import { first, type RawSearchParams } from "@/lib/search-params";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isItemType } from "@/lib/types";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Einbettung", robots: { index: false 
 
 /**
  * Einbettbare Ansicht für andere Websites.
- * /embed?type=image&tag=marketing&q=…&limit=12&featured=1&theme=light&id=…
+ * /embed?type=image&tag=marketing&collection=…&q=…&limit=12&featured=1&theme=light&id=…
  */
 export default async function EmbedPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const sp = await searchParams;
@@ -18,7 +18,12 @@ export default async function EmbedPage({ searchParams }: { searchParams: Promis
   const theme = first(sp.theme) === "light" ? "theme-light" : "";
   const frameId = first(sp.id) ?? "";
 
-  const { items } = await listItems(createPublicClient(), {
+  const supabase = createPublicClient();
+  const collectionSlug = first(sp.collection);
+  const collection = collectionSlug ? await getCollectionBySlug(supabase, collectionSlug) : null;
+
+  const { items } = await listItems(supabase, {
+    collectionId: collection?.id ?? (collectionSlug ? "00000000-0000-0000-0000-000000000000" : undefined),
     type: isItemType(rawType) ? rawType : undefined,
     tag: first(sp.tag),
     q: first(sp.q),
@@ -28,7 +33,7 @@ export default async function EmbedPage({ searchParams }: { searchParams: Promis
   });
 
   return (
-    <div className={`${theme} min-h-full bg-bg p-3 text-text`}>
+    <div className={`${theme} min-h-screen p-3 text-text`} style={{ background: "var(--page-bg)" }}>
       {items.length > 0 ? (
         <ItemGrid items={items} newTab />
       ) : (

@@ -30,12 +30,25 @@ export type Item = {
   tags: string[];
   is_public: boolean;
   is_featured: boolean;
+  parent_id: string | null;
   created_at: string;
   updated_at: string;
 };
 
 export const ITEM_COLUMNS =
-  "id,type,title,slug,description,prompt,negative_prompt,model,params,data,file_path,file_mime,thumb_path,external_url,tags,is_public,is_featured,created_at,updated_at";
+  "id,type,title,slug,description,prompt,negative_prompt,model,params,data,file_path,file_mime,thumb_path,external_url,tags,is_public,is_featured,parent_id,created_at,updated_at";
+
+export type Collection = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_public: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CollectionWithItems = Collection & { items: Item[] };
 
 export type ProfileLink = { label: string; url: string };
 

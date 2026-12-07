@@ -1,7 +1,8 @@
-# Mosaid Hub
+# Creative Hub
 
 Persönliche Website + zentrale Datenbank für **Prompts, Bilder, Videos und Daten** – mit eigenem Video,
-öffentlicher Bibliothek, Admin-Bereich und Einbindung in beliebige andere Websites.
+öffentlicher Galerie, Sammlungen, Remix-Versionsverlauf, Prompt-Studio, Admin-Bereich und Einbindung in
+beliebige andere Websites. Dunkles Glas-Design mit Cyan→Violett-Verlauf.
 
 - **Technik:** Next.js 16 (App Router) auf Vercel · Supabase (Postgres, Storage, Auth)
 - **Supabase-Projekt:** `mosaid-hub` (`xotpunblytduwhpqzcnf`, Frankfurt)
@@ -10,13 +11,18 @@ Persönliche Website + zentrale Datenbank für **Prompts, Bilder, Videos und Dat
 
 | Pfad | Inhalt |
 |---|---|
-| `/` | Startseite mit deinem Video, Bio, Links und Highlights |
-| `/bibliothek` | Öffentliche Bibliothek mit Filter (Art, Tag) und Suche |
-| `/eintrag/<slug>` | Detailseite mit Medium, Prompt (kopierbar), Parametern, Daten |
+| `/` | Galerie mit Filter-Chips (Art, Tags), Suche, Profil/Video bzw. „Deine Aktivität“ |
+| `/eintrag/<slug>` | Detailseite mit Medium, **Prompt Inspector** (kopieren, Remixen, Download) und **Remix-Baum & Versionsverlauf** |
+| `/sammlungen`, `/sammlungen/<slug>` | Sammlungen („Mein Workspace“) – teilen und einbetten |
+| `/favoriten` | Mit Stern markierte Einträge |
+| `/studio` | **Prompt-Studio**: Stil, Licht, Kamera, Details per Klick → Variation speichern (Admin) |
 | `/embed` | Schlanke Ansicht zum Einbetten in andere Websites |
-| `/admin` | Verwaltung (Login): Einträge anlegen, bearbeiten, veröffentlichen, löschen |
+| `/admin` | Verwaltung (Login): Liste aller Einträge, bearbeiten, veröffentlichen, löschen |
 | `/admin/einbinden` | Schnipsel-Generator mit Vorschau |
 | `/admin/einstellungen` | Profil, eigenes Video, API-Schlüssel |
+
+Als Admin erscheint oben **„Neuer Beitrag“**: Dateien per Drag & Drop, Prompt, Modell, Sammlung –
+„Veröffentlichen“ oder „Privat speichern“. Mehrere Dateien auf einmal ergeben mehrere Einträge.
 
 Jeder Eintrag ist **privat**, bis du „Öffentlich sichtbar“ anhakst. Dateien liegen in einem privaten
 Speicher und werden nur über kurzlebige, signierte Links ausgeliefert.
@@ -33,6 +39,7 @@ Speicher und werden nur über kurzlebige, signierte Links ausgeliefert.
 |---|---|
 | `data-type` | `prompt`, `image`, `video`, `data` (leer = alle) |
 | `data-tag` | ein Tag, z. B. `marketing` |
+| `data-collection` | Slug einer Sammlung, z. B. `kampagne-2026` |
 | `data-q` | Suchbegriff |
 | `data-limit` | Anzahl (1–100, Standard 12) |
 | `data-featured` | `1` = nur Highlights |
@@ -44,7 +51,7 @@ Das iframe passt seine Höhe automatisch an.
 ### 2. JSON-API
 
 ```
-GET /api/v1/items?type=image&tag=marketing&q=katze&featured=1&limit=24&offset=0
+GET /api/v1/items?type=image&tag=marketing&collection=kampagne-2026&q=katze&featured=1&limit=24&offset=0
 GET /api/v1/items/<slug>
 ```
 
@@ -66,7 +73,8 @@ curl -X POST "https://DEINE-ADRESSE/api/v1/items" \
 ```
 
 Felder: `type`*, `title`*, `slug`, `description`, `prompt`, `negative_prompt`, `model`, `params` (Objekt),
-`data` (beliebiges JSON), `tags`, `external_url`, `file_url` (wird übernommen, max. 50 MB), `is_public`, `is_featured`.
+`data` (beliebiges JSON), `tags`, `external_url`, `file_url` (wird übernommen, max. 50 MB), `is_public`, `is_featured`
+(= Favorit), `parent_id` (Variation eines anderen Eintrags).
 
 ## Einrichtung
 
@@ -86,7 +94,9 @@ Supabase → Authentication → URL Configuration: **Site URL** auf die Vercel-A
 Erstes Konto: unter `/admin/login` → „Einmalig registrieren“. Das **erste** Konto wird automatisch Admin.
 Danach in Supabase → Authentication → Sign In / Providers → „Allow new users to sign up“ ausschalten.
 
-Datenbankschema: `supabase/migrations/0001_init.sql`.
+Datenbankschema: `supabase/migrations/` (0001 Grundschema, 0002 Sammlungen & Versionen, 0003 Zeitstempel).
+
+Der Markenname steht zentral in `lib/brand.ts`.
 
 Ein täglicher Vercel-Cron (`/api/cron/keepalive`) verhindert, dass das kostenlose Supabase-Projekt pausiert.
 

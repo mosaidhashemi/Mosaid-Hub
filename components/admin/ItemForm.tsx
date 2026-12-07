@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MEDIA_BUCKET } from "@/lib/env";
 import { isImageMime, isVideoMime, itemFileUrl, itemThumbUrl } from "@/lib/media";
+import { setItemCollections } from "@/lib/client-items";
 import { createClient } from "@/lib/supabase/client";
-import { ITEM_TYPES, TYPE_LABELS, type Item, type ItemType } from "@/lib/types";
+import { ITEM_TYPES, TYPE_LABELS, type Collection, type Item, type ItemType } from "@/lib/types";
 import { parseTags, randomSuffix, safeFileName, slugify } from "@/lib/utils";
 
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -42,8 +43,19 @@ function stringify(value: unknown) {
   return JSON.stringify(value, null, 2);
 }
 
-export function ItemForm({ item, initialType = "prompt" }: { item?: Item; initialType?: ItemType }) {
+export function ItemForm({
+  item,
+  initialType = "prompt",
+  collections = [],
+  selectedCollections = [],
+}: {
+  item?: Item;
+  initialType?: ItemType;
+  collections?: Collection[];
+  selectedCollections?: string[];
+}) {
   const router = useRouter();
+  const [collectionIds, setCollectionIds] = useState<string[]>(selectedCollections);
   const [type, setType] = useState<ItemType>(item?.type ?? initialType);
   const [title, setTitle] = useState(item?.title ?? "");
   const [slug, setSlug] = useState(item?.slug ?? "");
@@ -173,6 +185,8 @@ export function ItemForm({ item, initialType = "prompt" }: { item?: Item; initia
       }
       if (!saved) throw new Error("Dieser Slug ist schon vergeben. Bitte einen anderen wählen.");
 
+      await setItemCollections(supabase, id, collectionIds, item ? selectedCollections : []);
+
       if (oldPaths.length) await supabase.storage.from(MEDIA_BUCKET).remove(oldPaths);
 
       router.push("/admin");
@@ -194,7 +208,7 @@ export function ItemForm({ item, initialType = "prompt" }: { item?: Item; initia
             key={t}
             type="button"
             onClick={() => setType(t)}
-            className={`rounded-full border px-4 py-1.5 text-sm ${type === t ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-muted hover:text-text"}`}
+            className={`chip ${type === t ? "chip-active" : ""}`}
           >
             {TYPE_LABELS[t].singular}
           </button>
@@ -283,7 +297,7 @@ export function ItemForm({ item, initialType = "prompt" }: { item?: Item; initia
         </label>
       </div>
 
-      <div className="grid gap-4 rounded-2xl border border-line bg-surface p-4 md:grid-cols-2">
+      <div className="glass grid gap-4 rounded-2xl p-4 md:grid-cols-2">
         <div className="flex flex-col gap-2 text-sm">
           <span>
             {type === "image" ? "Bild" : type === "video" ? "Video" : type === "data" ? "Datei (z. B. PDF, CSV)" : "Ergebnis (Bild/Video, optional)"}{" "}
@@ -365,6 +379,29 @@ export function ItemForm({ item, initialType = "prompt" }: { item?: Item; initia
           </label>
         </div>
       </div>
+
+      {collections.length > 0 && (
+        <div className="flex flex-col gap-2 text-sm">
+          <span>Sammlungen</span>
+          <div className="flex flex-wrap gap-2">
+            {collections.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() =>
+                  setCollectionIds(
+                    collectionIds.includes(c.id) ? collectionIds.filter((v) => v !== c.id) : [...collectionIds, c.id],
+                  )
+                }
+                className={`chip !px-3 !py-1 text-xs ${collectionIds.includes(c.id) ? "chip-outline-active" : ""}`}
+              >
+                {collectionIds.includes(c.id) ? "✓ " : "+ "}
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error && <p className="rounded-lg border border-danger/40 p-3 text-sm text-danger">{error}</p>}
 

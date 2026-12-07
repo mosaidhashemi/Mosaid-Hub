@@ -53,10 +53,20 @@ export function videoEmbedUrl(url: string | null | undefined): string | null {
   return null;
 }
 
-/** YouTube-Vorschaubild, falls vorhanden. */
+/** YouTube-Vorschaubild, falls vorhanden (4:3 mit Balken, immer verfügbar). */
 export function videoThumbnail(url: string | null | undefined): string | null {
+  const id = youtubeId(url);
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}
+
+/** Hochauflösendes YouTube-Vorschaubild (nicht für jedes Video vorhanden). */
+export function videoThumbnailHd(url: string | null | undefined): string | null {
+  const id = youtubeId(url);
+  return id ? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` : null;
+}
+
+function youtubeId(url: string | null | undefined): string | null {
   const embed = videoEmbedUrl(url);
-  if (!embed) return null;
-  const match = embed.match(/youtube-nocookie\.com\/embed\/([\w-]+)/);
-  return match ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : null;
+  const match = embed?.match(/youtube-nocookie\.com\/embed\/([\w-]+)/);
+  return match ? match[1] : null;
 }

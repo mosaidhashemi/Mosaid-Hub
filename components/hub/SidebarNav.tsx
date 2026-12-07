@@ -1,0 +1,96 @@
+"use client";
+
+import {
+  Code2,
+  FolderOpen,
+  LayoutGrid,
+  ListChecks,
+  Settings,
+  Sparkles,
+  Star,
+  WandSparkles,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+
+type NavItem = { href: string; label: string; icon: React.ElementType; match: (path: string, type: string | null) => boolean };
+
+const PUBLIC_NAV: NavItem[] = [
+  { href: "/", label: "Galerie", icon: LayoutGrid, match: (p, t) => p === "/" && t !== "prompt" },
+  { href: "/?type=prompt", label: "Prompts", icon: Sparkles, match: (p, t) => p === "/" && t === "prompt" },
+  { href: "/sammlungen", label: "Sammlungen", icon: FolderOpen, match: (p) => p.startsWith("/sammlungen") },
+  { href: "/favoriten", label: "Favoriten", icon: Star, match: (p) => p.startsWith("/favoriten") },
+];
+
+const ADMIN_NAV: NavItem[] = [
+  { href: "/studio", label: "Prompt-Studio", icon: WandSparkles, match: (p) => p.startsWith("/studio") },
+  {
+    href: "/admin",
+    label: "Verwaltung",
+    icon: ListChecks,
+    match: (p) => p === "/admin" || /^\/admin\/[0-9a-f-]{36}$/.test(p) || p === "/admin/neu",
+  },
+  { href: "/admin/einbinden", label: "Einbinden", icon: Code2, match: (p) => p.startsWith("/admin/einbinden") },
+  { href: "/admin/einstellungen", label: "Einstellungen", icon: Settings, match: (p) => p.startsWith("/admin/einstellungen") },
+];
+
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      className={`group relative flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] transition ${
+        active
+          ? "glass text-text glow-cyan"
+          : "text-muted hover:bg-white/[0.04] hover:text-text"
+      }`}
+    >
+      {active && (
+        <span className="absolute -left-[13px] top-1/2 h-7 w-1 -translate-y-1/2 rounded-full bg-gradient-to-b from-cyan-300 to-violet-400 shadow-[0_0_12px_rgb(56_189_248)]" />
+      )}
+      <Icon className={`h-[18px] w-[18px] ${active ? "text-cyan-300" : ""}`} strokeWidth={1.8} />
+      {item.label}
+    </Link>
+  );
+}
+
+export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
+  const pathname = usePathname();
+  const type = useSearchParams().get("type");
+  return (
+    <nav className="flex flex-col gap-1.5">
+      {PUBLIC_NAV.map((item) => (
+        <NavLink key={item.href} item={item} active={item.match(pathname, type)} />
+      ))}
+      {isAdmin && (
+        <>
+          <div className="mx-4 my-3 h-px bg-line" />
+          {ADMIN_NAV.map((item) => (
+            <NavLink key={item.href} item={item} active={item.match(pathname, type)} />
+          ))}
+        </>
+      )}
+    </nav>
+  );
+}
+
+/** Kompakte Navigation für kleine Bildschirme */
+export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
+  const pathname = usePathname();
+  const type = useSearchParams().get("type");
+  const items = isAdmin ? [...PUBLIC_NAV, ...ADMIN_NAV] : PUBLIC_NAV;
+  return (
+    <nav className="scroll-thin flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden">
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = item.match(pathname, type);
+        return (
+          <Link key={item.href} href={item.href} className={`chip ${active ? "chip-active" : ""}`}>
+            <Icon className="h-4 w-4" strokeWidth={1.8} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ItemForm } from "@/components/admin/ItemForm";
-import { getItemById } from "@/lib/items";
+import { getItemById, getItemCollectionIds, listCollectionsBasic } from "@/lib/items";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9,7 +9,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function EditItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const item = await getItemById(await createClient(), id);
+  const supabase = await createClient();
+  const [item, collections, selected] = await Promise.all([
+    getItemById(supabase, id),
+    listCollectionsBasic(supabase),
+    getItemCollectionIds(supabase, id),
+  ]);
   if (!item) notFound();
 
   return (
@@ -22,7 +27,7 @@ export default async function EditItemPage({ params }: { params: Promise<{ id: s
           </Link>
         )}
       </div>
-      <ItemForm key={item.updated_at} item={item} />
+      <ItemForm key={item.updated_at} item={item} collections={collections} selectedCollections={selected} />
     </div>
   );
 }

@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ITEM_COLUMNS, type Item, type ItemType, type Profile } from "@/lib/types";
+import {
+  ITEM_COLUMNS,
+  type Collection,
+  type CollectionWithItems,
+  type Item,
+  type ItemType,
+  type Profile,
+} from "@/lib/types";
 
 export type ItemQuery = {
   type?: ItemType;
@@ -9,6 +16,7 @@ export type ItemQuery = {
   offset?: number;
   featured?: boolean;
   publicOnly?: boolean;
+  collectionId?: string;
 };
 
 /** Suchbegriff → Präfix-Suche, z. B. "kat hund" → "kat:* & hund:*" */
@@ -25,9 +33,13 @@ export async function listItems(supabase: SupabaseClient, query: ItemQuery = {})
   const limit = Math.min(Math.max(query.limit ?? 24, 1), 100);
   const offset = Math.max(query.offset ?? 0, 0);
 
+  const columns = query.collectionId
+    ? `${ITEM_COLUMNS},collection_items!inner(collection_id)`
+    : ITEM_COLUMNS;
+
   let request = supabase
     .from("items")
-    .select(ITEM_COLUMNS, { count: "exact" })
+    .select(columns, { count: "exact" })
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
@@ -35,6 +47,7 @@ export async function listItems(supabase: SupabaseClient, query: ItemQuery = {})
   if (query.type) request = request.eq("type", query.type);
   if (query.tag) request = request.contains("tags", [query.tag.toLowerCase()]);
   if (query.featured) request = request.eq("is_featured", true);
+  if (query.collectionId) request = request.eq("collection_items.collection_id", query.collectionId);
   if (query.q) {
     const tsQuery = toPrefixQuery(query.q);
     if (tsQuery) request = request.textSearch("search", tsQuery, { config: "simple" });
@@ -86,4 +99,86 @@ export async function listTags(supabase: SupabaseClient, publicOnly = true) {
   return Array.from(counts.entries())
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([tag, count]) => ({ tag, count }));
+}
+
+/** Wurzel und alle Varianten (Remix-Baum) eines Eintrags. */
+export async function getFamily(supabase: SupabaseClient, id: string) {
+  const { data, error } = await supabase.rpc("item_family", { p_id: id }).select(ITEM_COLUMNS);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as Item[];
+}
+
+const COLLECTION_COLUMNS = "id,name,slug,description,is_public,created_at,updated_at";
+
+type CollectionRow = Collection & { collection_items: { added_at: string; items: Item | null }[] };
+
+function withItems(row: CollectionRow): CollectionWithItems {
+  const { collection_items, ...collection } = row;
+  const items = (collection_items ?? [])
+    .filter((ci) => ci.items)
+    .sort((a, b) => b.added_at.localeCompare(a.added_at))
+    .map((ci) => ci.items as Item);
+  return { ...collection, items };
+}
+
+export async function listCollections(supabase: SupabaseClient): Promise<CollectionWithItems[]> {
+  const { data, error } = await supabase
+    .from("collections")
+    .select(`${COLLECTION_COLUMNS},collection_items(added_at,items(${ITEM_COLUMNS}))`)
+    .order("updated_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as CollectionRow[]).map(withItems);
+}
+
+export async function getCollectionBySlug(supabase: SupabaseClient, slug: string) {
+  const { data, error } = await supabase
+    .from("collections")
+    .select(COLLECTION_COLUMNS)
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as Collection | null;
+}
+
+export async function listCollectionsBasic(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from("collections")
+    .select(COLLECTION_COLUMNS)
+    .order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Collection[];
+}
+
+export async function getItemCollectionIds(supabase: SupabaseClient, itemId: string) {
+  const { data, error } = await supabase
+    .from("collection_items")
+    .select("collection_id")
+    .eq("item_id", itemId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => row.collection_id as string);
+}
+
+/** Zuletzt erstellte/geänderte Einträge (für „Deine Aktivität“). */
+export async function recentActivity(supabase: SupabaseClient, limit = 8) {
+  const { data, error } = await supabase
+    .from("items")
+    .select(ITEM_COLUMNS)
+    .order("updated_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as Item[];
+}
+
+/** Anzahl Einträge je Art (für die Übersicht). */
+export async function countByType(supabase: SupabaseClient, publicOnly: boolean) {
+  const types = ["prompt", "image", "video", "data"] as const;
+  const results = await Promise.all(
+    types.map(async (type) => {
+      let request = supabase.from("items").select("id", { count: "exact", head: true }).eq("type", type);
+      if (publicOnly) request = request.eq("is_public", true);
+      const { count } = await request;
+      return [type, count ?? 0] as const;
+    }),
+  );
+  return Object.fromEntries(results) as Record<(typeof types)[number], number>;
 }

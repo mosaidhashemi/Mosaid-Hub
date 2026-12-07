@@ -1,14 +1,12 @@
-import { headers } from "next/headers";
 import { EmbedSnippet } from "@/components/admin/EmbedSnippet";
-import { listTags } from "@/lib/items";
+import { listCollectionsBasic, listTags } from "@/lib/items";
+import { getOrigin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function EmbedPage() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || `${proto}://${host}`;
-  const tags = await listTags(await createClient(), true);
+  const origin = await getOrigin();
+  const supabase = await createClient();
+  const [tags, collections] = await Promise.all([listTags(supabase, true), listCollectionsBasic(supabase)]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -19,7 +17,11 @@ export default async function EmbedPage() {
           HTML-Element in WordPress, Webflow oder direkt in den Code). Es erscheinen nur öffentliche Einträge.
         </p>
       </div>
-      <EmbedSnippet origin={origin} tags={tags.map((t) => t.tag)} />
+      <EmbedSnippet
+        origin={origin}
+        tags={tags.map((t) => t.tag)}
+        collections={collections.filter((c) => c.is_public).map((c) => ({ slug: c.slug, name: c.name }))}
+      />
     </div>
   );
 }
