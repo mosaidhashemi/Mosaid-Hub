@@ -1,11 +1,14 @@
 import { Eye, Lock, Pencil, Star, WandSparkles } from "lucide-react";
 import Link from "next/link";
+import { AiBadge } from "@/components/AiBadge";
 import { CopyButton } from "@/components/CopyButton";
 import { FavoriteButton } from "@/components/hub/FavoriteButton";
 import { ItemPreview } from "@/components/ItemPreview";
 import { PlayButton } from "@/components/music/PlayButton";
 import { TypeBadge } from "@/components/TypeBadge";
+import { parseGitHubUrl, skillsAddCommand } from "@/lib/github";
 import { toTracks, type Track } from "@/lib/music";
+import { splitFrontmatter } from "@/lib/skill";
 import type { Item } from "@/lib/types";
 
 export function ItemCard({
@@ -24,6 +27,9 @@ export function ItemCard({
   const linkProps = newTab ? { target: "_blank", rel: "noopener" } : {};
   const caption = item.description || item.prompt;
   const trackIndex = tracks.findIndex((t) => t.id === item.id);
+  const github = item.type === "skill" ? parseGitHubUrl(item.external_url) : null;
+  const skillName = github ? splitFrontmatter(item.body_md).meta.name : undefined;
+  const install = github ? skillsAddCommand(github, typeof skillName === "string" ? skillName : undefined) : null;
 
   return (
     <article className="glass glow-hover group relative flex flex-col rounded-[22px] p-2">
@@ -31,6 +37,7 @@ export function ItemCard({
         <ItemPreview item={item} className="transition duration-500 group-hover:scale-[1.03]" />
         <span className="absolute left-3 top-3 flex gap-1.5">
           <TypeBadge type={item.type} overlay />
+          {item.ai_generated && <AiBadge model={item.model} overlay />}
           {isAdmin && !item.is_public && (
             <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2 py-0.5 text-[11px] text-white backdrop-blur-md">
               <Lock className="h-3 w-3" /> Privat
@@ -70,6 +77,7 @@ export function ItemCard({
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
           {item.prompt && <CopyButton text={item.prompt} />}
+          {install && <CopyButton text={install} label="Install-Befehl" />}
           <Link href={href} {...linkProps} className="btn btn-glass btn-sm">
             <Eye className="h-3.5 w-3.5" /> Vorschau
           </Link>

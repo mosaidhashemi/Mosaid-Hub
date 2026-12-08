@@ -4,9 +4,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MEDIA_BUCKET } from "@/lib/env";
+import { parseGitHubUrl } from "@/lib/github";
+import { fetchLinkInfo, fetchReadme, fetchSkillMarkdown, type LinkInfo } from "@/lib/link-info";
 import { isAudioMime, isImageMime, isUrlPath, isVideoMime, itemFileUrl, itemThumbUrl } from "@/lib/media";
 import { mimeFor, setItemCollections } from "@/lib/client-items";
 import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_SKILL_TOOLS, splitFrontmatter } from "@/lib/skill";
 import { ITEM_TYPES, TYPE_LABELS, type Collection, type Item, type ItemType } from "@/lib/types";
 import { parseTags, randomSuffix, safeFileName, slugify } from "@/lib/utils";
 
@@ -37,8 +40,23 @@ const ACCEPT: Record<ItemType, string> = {
   image: "image/*",
   video: "video/*",
   music: "audio/*,.mp3,.wav,.m4a,.flac,.ogg",
+  skill: ".zip,.md,application/zip,text/markdown",
+  repo: "image/*",
   data: "*/*",
 };
+
+function toolsOf(item?: Item): string {
+  const tools = item?.params?.tools;
+  if (Array.isArray(tools)) return tools.filter((t) => typeof t === "string").join(", ");
+  return DEFAULT_SKILL_TOOLS.join(", ");
+}
+
+function paramsWithoutTools(item?: Item): string {
+  if (!item) return "";
+  const rest = { ...(item.params ?? {}) };
+  if (item.type === "skill") delete rest.tools;
+  return Object.keys(rest).length ? JSON.stringify(rest, null, 2) : "";
+}
 
 function stringify(value: unknown) {
   if (value === null || value === undefined) return "";
@@ -66,17 +84,25 @@ export function ItemForm({
   const [prompt, setPrompt] = useState(item?.prompt ?? "");
   const [negativePrompt, setNegativePrompt] = useState(item?.negative_prompt ?? "");
   const [model, setModel] = useState(item?.model ?? "");
-  const [params, setParams] = useState(
-    item && Object.keys(item.params ?? {}).length ? JSON.stringify(item.params, null, 2) : "",
-  );
+  const [params, setParams] = useState(paramsWithoutTools(item));
   const [data, setData] = useState(stringify(item?.data));
   const [lyrics, setLyrics] = useState(item?.lyrics ?? "");
+  const [bodyMd, setBodyMd] = useState(item?.body_md ?? "");
+  const [skillTools, setSkillTools] = useState(toolsOf(item));
+  const [aiGenerated, setAiGenerated] = useState(item?.ai_generated ?? false);
+  // Neue Einträge: „KI-generiert“ folgt dem Modellfeld, bis der Schalter selbst geändert wird
+  const [aiTouched, setAiTouched] = useState(Boolean(item));
+  const [linkInfo, setLinkInfo] = useState<LinkInfo | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importNote, setImportNote] = useState<string | null>(null);
   const [externalUrl, setExternalUrl] = useState(item?.external_url ?? "");
   const [tags, setTags] = useState(item?.tags.join(", ") ?? "");
   const [isPublic, setIsPublic] = useState(item?.is_public ?? false);
   const [isFeatured, setIsFeatured] = useState(item?.is_featured ?? false);
   const [file, setFile] = useState<File | null>(null);
   const [thumb, setThumb] = useState<File | null>(null);
+  // Vorschaubild als Adresse (z. B. Cover aus Spotify/SoundCloud) statt hochgeladener Datei
+  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
   const [removeFile, setRemoveFile] = useState(false);
   const [removeThumb, setRemoveThumb] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -84,7 +110,53 @@ export function ItemForm({
   const busy = status !== null;
 
   const currentFile = item && !removeFile ? itemFileUrl(item) : null;
-  const currentThumb = item && !removeThumb ? itemThumbUrl(item) : null;
+  const currentThumb = thumbUrl ?? (item && !removeThumb ? itemThumbUrl(item) : null);
+
+  function changeModel(value: string) {
+    setModel(value);
+    if (!aiTouched) setAiGenerated(Boolean(value.trim()));
+  }
+
+  /** Link erkannt → Titel und Cover übernehmen, falls noch leer. */
+  async function detectLink(url: string) {
+    setLinkInfo(null);
+    const info = await fetchLinkInfo(url);
+    if (!info) return;
+    setLinkInfo(info);
+    if (!title.trim() && info.title) setTitle(info.title);
+    const hasThumb = Boolean(thumb || thumbUrl || (item?.thumb_path && !removeThumb));
+    // YouTube/Vimeo haben ohnehin automatische Vorschaubilder – das Cover nur für Musikdienste speichern
+    if (!hasThumb && info.thumbnail && (info.provider === "Spotify" || info.provider === "SoundCloud")) {
+      setThumbUrl(info.thumbnail);
+    }
+  }
+
+  /** SKILL.md (Skill) bzw. README (Repo) von GitHub laden. */
+  async function importFromGitHub() {
+    setError(null);
+    setImportNote(null);
+    setImporting(true);
+    try {
+      if (type === "skill") {
+        const markdown = await fetchSkillMarkdown(externalUrl);
+        setBodyMd(markdown);
+        const { meta } = splitFrontmatter(markdown);
+        if (!title.trim() && typeof meta.name === "string") setTitle(meta.name);
+        if (!description.trim() && typeof meta.description === "string") setDescription(meta.description);
+        setImportNote("SKILL.md geladen.");
+      } else {
+        const ref = parseGitHubUrl(externalUrl);
+        if (!ref) throw new Error("Bitte oben einen GitHub-Link eintragen.");
+        const readme = await fetchReadme(ref);
+        setBodyMd(readme);
+        setImportNote(readme ? "README geladen." : "Dieses Repo hat keine README.");
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setImporting(false);
+    }
+  }
 
   async function upload(id: string, f: File, prefix: string) {
     const path = `items/${id}/${prefix}${Date.now()}-${safeFileName(f.name)}`;
@@ -115,6 +187,14 @@ export function ItemForm({
       } catch {
         return setError('Parameter müssen ein JSON-Objekt sein, z. B. {"ar": "16:9", "seed": 42}.');
       }
+    }
+
+    if (type === "skill") {
+      const tools = skillTools
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      if (tools.length) parsedParams = { ...parsedParams, tools };
     }
 
     let parsedData: unknown = null;
@@ -150,6 +230,9 @@ export function ItemForm({
         setStatus("Vorschaubild wird hochgeladen …");
         if (thumbPath && !isUrlPath(thumbPath)) oldPaths.push(thumbPath);
         thumbPath = await upload(id, thumb, "thumb-");
+      } else if (thumbUrl) {
+        if (thumbPath && !isUrlPath(thumbPath)) oldPaths.push(thumbPath);
+        thumbPath = thumbUrl;
       } else if (removeThumb && thumbPath) {
         if (!isUrlPath(thumbPath)) oldPaths.push(thumbPath);
         thumbPath = null;
@@ -166,6 +249,8 @@ export function ItemForm({
         params: parsedParams,
         data: parsedData,
         lyrics: type === "music" ? lyrics.trim() || null : (item?.lyrics ?? null),
+        body_md: type === "skill" || type === "repo" ? bodyMd.trim() || null : (item?.body_md ?? null),
+        ai_generated: aiGenerated,
         external_url: externalUrl.trim() || null,
         tags: parseTags(tags),
         is_public: isPublic,
@@ -202,7 +287,8 @@ export function ItemForm({
     }
   }
 
-  const showPrompt = type !== "data";
+  const showPrompt = type !== "data" && type !== "skill" && type !== "repo";
+  const isCode = type === "skill" || type === "repo";
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
@@ -238,7 +324,7 @@ export function ItemForm({
           Modell / Werkzeug
           <input
             value={model}
-            onChange={(e) => setModel(e.target.value)}
+            onChange={(e) => changeModel(e.target.value)}
             list="model-suggestions"
             placeholder="z. B. Midjourney, Kling, ChatGPT"
             className="input"
@@ -304,6 +390,42 @@ export function ItemForm({
           </label>
         )}
 
+        {isCode && (
+          <div className="flex flex-col gap-2 text-sm md:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{type === "skill" ? "SKILL.md (Anleitung mit YAML-Kopf)" : "README (Markdown)"}</span>
+              <button
+                type="button"
+                onClick={importFromGitHub}
+                disabled={importing || !externalUrl.trim()}
+                className="btn btn-glass !px-3 !py-1.5 text-xs"
+                title={externalUrl.trim() ? undefined : "Zuerst unten den GitHub-Link eintragen"}
+              >
+                {importing ? "Lädt …" : type === "skill" ? "Von GitHub-Link importieren" : "README von GitHub laden"}
+              </button>
+            </div>
+            <textarea
+              value={bodyMd}
+              onChange={(e) => setBodyMd(e.target.value)}
+              rows={14}
+              placeholder={
+                type === "skill"
+                  ? "---\nname: mein-skill\ndescription: Wann und wofür Claude diesen Skill nutzen soll.\n---\n\n# Mein Skill\n\n## Anleitung\n…"
+                  : "# Projektname\n\nWas das Repo macht …"
+              }
+              className="input font-mono text-xs"
+            />
+            {importNote && <span className="text-xs text-success">{importNote}</span>}
+          </div>
+        )}
+
+        {type === "skill" && (
+          <label className="flex flex-col gap-1 text-sm md:col-span-2">
+            Läuft in (mit Komma getrennt)
+            <input value={skillTools} onChange={(e) => setSkillTools(e.target.value)} className="input" />
+          </label>
+        )}
+
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
           Parameter als JSON (optional)
           <textarea
@@ -325,7 +447,11 @@ export function ItemForm({
                 ? "Video"
                 : type === "music"
                   ? "Audiodatei (MP3, WAV, M4A …)"
-                  : type === "data"
+                  : type === "skill"
+                    ? "Skill-Paket als ZIP (optional, mit Skripten/Vorlagen)"
+                    : type === "repo"
+                      ? "Screenshot (optional)"
+                      : type === "data"
                     ? "Datei (z. B. PDF, CSV)"
                     : "Ergebnis (Bild/Video, optional)"}{" "}
             <span className="text-muted">max. 50 MB</span>
@@ -357,7 +483,7 @@ export function ItemForm({
           />
         </div>
 
-        {(type === "video" || type === "data" || type === "music") && (
+        {(type === "video" || type === "data" || type === "music" || type === "skill") && (
           <div className="flex flex-col gap-2 text-sm">
             <span>
               {type === "music" ? "Cover" : "Vorschaubild"} <span className="text-muted">(optional)</span>
@@ -366,7 +492,14 @@ export function ItemForm({
               <div className="flex items-center gap-3">
                 <img src={currentThumb} alt="" className="h-16 w-24 rounded-lg object-cover" />
                 <label className="flex items-center gap-1 text-xs text-muted">
-                  <input type="checkbox" checked={removeThumb} onChange={(e) => setRemoveThumb(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={removeThumb}
+                    onChange={(e) => {
+                      setRemoveThumb(e.target.checked);
+                      if (e.target.checked) setThumbUrl(null);
+                    }}
+                  />
                   entfernen
                 </label>
               </div>
@@ -381,15 +514,38 @@ export function ItemForm({
         )}
 
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          {type === "music" ? "Link (Spotify, SoundCloud, Suno, YouTube oder direkte MP3)" : "Link (YouTube, Vimeo oder Quelle)"}
+          {type === "music"
+            ? "Link (Spotify, SoundCloud, Suno, YouTube oder direkte MP3)"
+            : isCode
+              ? "GitHub-Link"
+              : "Link (YouTube, Vimeo oder Quelle)"}
           <input
             type="text"
             inputMode="url"
             value={externalUrl}
-            onChange={(e) => setExternalUrl(e.target.value)}
-            placeholder={type === "music" ? "https://open.spotify.com/track/…" : "https://www.youtube.com/watch?v=…"}
+            onChange={(e) => {
+              setExternalUrl(e.target.value);
+              setLinkInfo(null);
+            }}
+            onBlur={(e) => !isCode && detectLink(e.target.value)}
+            placeholder={
+              type === "music"
+                ? "https://open.spotify.com/track/…"
+                : type === "skill"
+                  ? "https://github.com/<konto>/<repo>/tree/main/skills/<name>"
+                  : type === "repo"
+                    ? "https://github.com/<konto>/<repo>"
+                    : "https://www.youtube.com/watch?v=…"
+            }
             className="input"
           />
+          {linkInfo && (
+            <span className="text-xs text-success">
+              Erkannt ({linkInfo.provider}): {linkInfo.title ?? "ohne Titel"}
+              {linkInfo.author ? ` – ${linkInfo.author}` : ""}
+              {thumbUrl ? " · Cover übernommen" : ""}
+            </span>
+          )}
         </label>
       </div>
 
@@ -402,6 +558,17 @@ export function ItemForm({
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
             Öffentlich sichtbar (Website, Einbettung, API)
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={aiGenerated}
+              onChange={(e) => {
+                setAiGenerated(e.target.checked);
+                setAiTouched(true);
+              }}
+            />
+            KI-generiert (wird als „KI“ gekennzeichnet)
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />

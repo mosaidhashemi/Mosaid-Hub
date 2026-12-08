@@ -77,7 +77,11 @@ export type NewItemInput = {
   params?: Record<string, unknown>;
   data?: unknown;
   lyrics?: string | null;
+  body_md?: string | null;
+  ai_generated?: boolean;
   external_url?: string | null;
+  /** Vorschaubild als Adresse (z. B. Cover von Spotify), wenn keine Datei hochgeladen wird */
+  thumb_url?: string | null;
   tags?: string[];
   is_public?: boolean;
   is_featured?: boolean;
@@ -104,6 +108,8 @@ export async function createItem(supabase: SupabaseClient, input: NewItemInput) 
     params: input.params ?? {},
     data: input.data ?? null,
     lyrics: input.lyrics?.trim() || null,
+    body_md: input.body_md?.trim() || null,
+    ai_generated: Boolean(input.ai_generated),
     external_url: input.external_url?.trim() || null,
     tags: input.tags ?? [],
     is_public: Boolean(input.is_public),
@@ -111,7 +117,7 @@ export async function createItem(supabase: SupabaseClient, input: NewItemInput) 
     parent_id: input.parent_id ?? null,
     file_path: filePath,
     file_mime: input.file ? mimeFor(input.file) : null,
-    thumb_path: thumbPath,
+    thumb_path: thumbPath ?? (input.thumb_url || null),
   };
 
   const baseSlug = slugify(input.slug || row.title);

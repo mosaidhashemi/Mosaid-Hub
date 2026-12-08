@@ -1,16 +1,21 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { MiniPlayer } from "@/components/music/MiniPlayer";
 import { MusicPlayerProvider } from "@/components/music/MusicPlayerProvider";
-import { BRAND } from "@/lib/brand";
+import { BRAND, SITE_URL } from "@/lib/brand";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: BRAND.full,
     template: `%s · ${BRAND.full}`,
   },
   description: BRAND.description,
+  openGraph: { type: "website", siteName: BRAND.full, locale: "de_DE" },
+  twitter: { card: "summary_large_image" },
+  alternates: { types: { "application/rss+xml": [{ url: "/feed.xml", title: BRAND.full }] } },
 };
 
 export const viewport: Viewport = {
@@ -33,6 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <MiniPlayer />
         </MusicPlayerProvider>
+        {/* Statistik ohne Cookies */}
+        <Analytics />
       </body>
     </html>
   );

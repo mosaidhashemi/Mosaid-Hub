@@ -84,7 +84,11 @@ export async function getProfile(supabase: SupabaseClient): Promise<Profile | nu
   if (error) throw new Error(error.message);
   if (!data) return null;
   const profile = data as Profile;
-  return { ...profile, links: Array.isArray(profile.links) ? profile.links : [] };
+  return {
+    ...profile,
+    links: Array.isArray(profile.links) ? profile.links : [],
+    legal: profile.legal && typeof profile.legal === "object" ? profile.legal : {},
+  };
 }
 
 /** Alle Tags mit Häufigkeit (nur sichtbare Einträge laut RLS). */

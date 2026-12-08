@@ -1,15 +1,33 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MEDIA_BUCKET } from "@/lib/env";
 import { profileMediaUrl } from "@/lib/media";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile } from "@/lib/types";
+import type { LegalInfo, Profile } from "@/lib/types";
 import { safeFileName } from "@/lib/utils";
 
 const MAX_BYTES = 50 * 1024 * 1024;
+
+const LEGAL_FIELDS: { key: keyof LegalInfo; label: string; placeholder?: string; wide?: boolean }[] = [
+  { key: "name", label: "Vor- und Nachname *" },
+  { key: "company", label: "Firma / Unternehmensname (falls vorhanden)" },
+  { key: "street", label: "Straße und Hausnummer *" },
+  { key: "zip_city", label: "PLZ und Ort *" },
+  { key: "country", label: "Land", placeholder: "Deutschland" },
+  { key: "email", label: "E-Mail für Anfragen *" },
+  { key: "phone", label: "Telefon (empfohlen)" },
+  { key: "vat_id", label: "USt-IdNr. (falls vorhanden)", placeholder: "DE…" },
+  { key: "w_idnr", label: "Wirtschafts-IdNr. (falls vorhanden)" },
+  {
+    key: "responsible",
+    label: "Verantwortlich für den Inhalt (§ 18 Abs. 2 MStV) – Name und Anschrift, falls abweichend",
+    wide: true,
+  },
+];
 
 function linksToText(links: Profile["links"]) {
   return links.map((l) => `${l.label} | ${l.url}`).join("\n");
@@ -35,6 +53,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   const [bio, setBio] = useState(profile.bio ?? "");
   const [links, setLinks] = useState(linksToText(profile.links));
   const [videoUrl, setVideoUrl] = useState(profile.intro_video_url ?? "");
+  const [legal, setLegal] = useState<LegalInfo>(profile.legal ?? {});
+  const [githubUser, setGithubUser] = useState(profile.github_username ?? "");
   const [avatar, setAvatar] = useState<File | null>(null);
   const [video, setVideo] = useState<File | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -92,6 +112,12 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           intro_video_url: videoUrl.trim() || null,
           avatar_path: avatarPath,
           intro_video_path: videoPath,
+          legal: Object.fromEntries(
+            Object.entries(legal)
+              .map(([key, value]) => [key, (value ?? "").trim()])
+              .filter(([, value]) => value),
+          ),
+          github_username: githubUser.trim().replace(/^@/, "") || null,
           updated_at: new Date().toISOString(),
         })
         .eq("id", 1);
@@ -186,6 +212,32 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           />
         </label>
       </div>
+
+      <fieldset className="grid gap-4 rounded-2xl border border-line p-4 md:grid-cols-2">
+        <legend className="px-2 text-sm font-semibold">Rechtliches (Impressum) &amp; GitHub</legend>
+        <p className="text-xs leading-relaxed text-muted md:col-span-2">
+          Diese Angaben erscheinen öffentlich auf der Seite <Link href="/impressum" className="text-accent hover:underline">
+            /impressum
+          </Link>.
+          Eine ladungsfähige Anschrift ist Pflicht, sobald die Seite geschäftsmäßig ist (z. B. Verkauf, Affiliate-Links,
+          Werbung). Ein Postfach reicht nicht.
+        </p>
+        {LEGAL_FIELDS.map((field) => (
+          <label key={field.key} className={`flex flex-col gap-1 text-sm ${field.wide ? "md:col-span-2" : ""}`}>
+            {field.label}
+            <input
+              value={legal[field.key] ?? ""}
+              onChange={(e) => setLegal({ ...legal, [field.key]: e.target.value })}
+              placeholder={field.placeholder}
+              className="input"
+            />
+          </label>
+        ))}
+        <label className="flex flex-col gap-1 text-sm">
+          GitHub-Nutzername (für den Repo-Import)
+          <input value={githubUser} onChange={(e) => setGithubUser(e.target.value)} placeholder="octocat" className="input" />
+        </label>
+      </fieldset>
 
       {message && (
         <p

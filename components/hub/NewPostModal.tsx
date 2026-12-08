@@ -5,6 +5,7 @@ import { FileText, Music, Plus, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createItem, MODEL_SUGGESTIONS, titleFrom, typeForFile } from "@/lib/client-items";
+import { fetchLinkInfo, type LinkInfo } from "@/lib/link-info";
 import { audioEmbed, directAudioUrl, musicServiceName } from "@/lib/media";
 import { createClient } from "@/lib/supabase/client";
 import { useObjectUrl } from "@/lib/use-object-url";
@@ -61,6 +62,9 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
   const [tags, setTags] = useState("");
   const [collectionId, setCollectionId] = useState("");
   const [externalUrl, setExternalUrl] = useState("");
+  const [linkInfo, setLinkInfo] = useState<LinkInfo | null>(null);
+  const [aiGenerated, setAiGenerated] = useState(false);
+  const [aiTouched, setAiTouched] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,6 +73,19 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, status]);
+
+  function chooseModel(value: string) {
+    setModel(value);
+    if (!aiTouched) setAiGenerated(Boolean(value.trim()));
+  }
+
+  async function detectLink(url: string) {
+    setLinkInfo(null);
+    const info = await fetchLinkInfo(url);
+    if (!info) return;
+    setLinkInfo(info);
+    if (!title.trim() && info.title) setTitle(info.title);
+  }
 
   function addFiles(list: FileList | null) {
     if (!list) return;
@@ -86,6 +103,7 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
       model,
       tags: parseTags(tags),
       external_url: externalUrl,
+      ai_generated: aiGenerated,
       is_public: isPublic,
       collectionIds: collectionId ? [collectionId] : [],
     };
@@ -101,6 +119,9 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
           ...common,
           type: isMusicLink && !isVideoLink ? "music" : isVideoLink ? "video" : "prompt",
           title: title || titleFrom(prompt, isMusicLink ? "Neuer Song" : "Neuer Prompt"),
+          // Cover von Spotify/SoundCloud übernehmen (YouTube/Vimeo haben automatische Vorschaubilder)
+          thumb_url:
+            linkInfo && (linkInfo.provider === "Spotify" || linkInfo.provider === "SoundCloud") ? linkInfo.thumbnail : null,
         });
       } else if (files.length === 2 && audioFiles.length === 1 && imageFiles.length === 1) {
         // Song + Bild → ein Song mit Cover
@@ -214,7 +235,7 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setModel(model === m ? "" : m)}
+                  onClick={() => chooseModel(model === m ? "" : m)}
                   className={`chip ${model === m ? "chip-outline-active" : ""}`}
                 >
                   {m}
@@ -222,7 +243,7 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
               ))}
               <input
                 value={QUICK_MODELS.includes(model) ? "" : model}
-                onChange={(e) => setModel(e.target.value)}
+                onChange={(e) => chooseModel(e.target.value)}
                 list="new-post-models"
                 placeholder="Anderes …"
                 className="input !w-36 !rounded-full !py-1.5 text-sm"
@@ -261,16 +282,38 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
               </select>
             </label>
             <label className="flex flex-col gap-1.5 text-sm text-muted">
-              Link (YouTube/Vimeo, optional)
+              Link (YouTube, Vimeo, Spotify …, optional)
               <input
                 type="url"
                 value={externalUrl}
-                onChange={(e) => setExternalUrl(e.target.value)}
+                onChange={(e) => {
+                  setExternalUrl(e.target.value);
+                  setLinkInfo(null);
+                }}
+                onBlur={(e) => detectLink(e.target.value)}
                 placeholder="https://…"
                 className="input text-text"
               />
+              {linkInfo && (
+                <span className="text-xs text-success">
+                  Erkannt: {linkInfo.title ?? linkInfo.provider}
+                  {linkInfo.author ? ` – ${linkInfo.author}` : ""}
+                </span>
+              )}
             </label>
           </div>
+
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <input
+              type="checkbox"
+              checked={aiGenerated}
+              onChange={(e) => {
+                setAiGenerated(e.target.checked);
+                setAiTouched(true);
+              }}
+            />
+            KI-generiert – wird sichtbar als „KI“ gekennzeichnet (EU AI Act)
+          </label>
         </div>
 
         {error && <p className="mt-4 rounded-xl border border-danger/40 p-3 text-sm text-danger">{error}</p>}

@@ -4,17 +4,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { AiBadge } from "@/components/AiBadge";
 import { CopyButton } from "@/components/CopyButton";
+import { RepoInspector, SkillInspector } from "@/components/hub/CodeInspector";
 import { CollectionPicker } from "@/components/hub/CollectionPicker";
 import { FavoriteButton } from "@/components/hub/FavoriteButton";
 import { VersionTree } from "@/components/hub/VersionTree";
 import { VideoPlayer } from "@/components/hub/VideoPlayer";
 import { VideoEmbedFacade } from "@/components/hub/YouTubeFacade";
 import { ItemPreview } from "@/components/ItemPreview";
+import { Markdown } from "@/components/Markdown";
 import { AudioEmbedFacade } from "@/components/music/AudioEmbedFacade";
 import { TrackHero } from "@/components/music/TrackHero";
 import { TypeBadge } from "@/components/TypeBadge";
-import { getFamily, getItemBySlug, getItemCollectionIds, listCollectionsBasic } from "@/lib/items";
+import { markdownBases, parseGitHubUrl } from "@/lib/github";
+import { getFamily, getItemBySlug, getItemCollectionIds, getProfile, listCollectionsBasic } from "@/lib/items";
 import {
   audioEmbed,
   directAudioUrl,
@@ -28,6 +32,8 @@ import {
   videoThumbnailHd,
 } from "@/lib/media";
 import { toTrack, toTracks } from "@/lib/music";
+import { itemJsonLd, jsonLdScript } from "@/lib/seo";
+import { splitFrontmatter } from "@/lib/skill";
 import { getSessionInfo } from "@/lib/supabase/server";
 import { TYPE_LABELS, type Item } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -43,7 +49,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const item = await loadItem(slug);
   if (!item) return { title: "Nicht gefunden" };
-  return { title: item.title, description: item.description ?? item.prompt?.slice(0, 160) ?? undefined };
+  const description = (item.description || item.prompt || "").slice(0, 160) || undefined;
+  return {
+    title: item.title,
+    description,
+    alternates: { canonical: `/eintrag/${item.slug}` },
+    // Private Einträge (nur für den Admin sichtbar) nie indexieren
+    robots: item.is_public ? undefined : { index: false, follow: false },
+    openGraph: {
+      type: item.type === "video" ? "video.other" : item.type === "music" ? "music.song" : "article",
+      title: item.title,
+      description,
+      url: `/eintrag/${item.slug}`,
+    },
+  };
 }
 
 function Media({ item, family }: { item: Item; family: Item[] }) {
@@ -106,19 +125,25 @@ export default async function ItemPage({ params }: Props) {
   if (!item) notFound();
 
   const { supabase, isAdmin } = await getSessionInfo();
-  const [family, collections, selected] = await Promise.all([
+  const [family, collections, selected, profile] = await Promise.all([
     getFamily(supabase, item.id),
     isAdmin ? listCollectionsBasic(supabase) : Promise.resolve([]),
     isAdmin ? getItemCollectionIds(supabase, item.id) : Promise.resolve([]),
+    getProfile(supabase),
   ]);
 
   const file = itemFileUrl(item);
   const directAudio = directAudioUrl(item.external_url);
   const service = musicServiceName(item.external_url);
   const isMusic = item.type === "music";
+  const isCode = item.type === "skill" || item.type === "repo";
   const params_ = Object.entries(item.params ?? {}).filter(([key]) => key !== "Grundidee");
+  const github = isCode ? parseGitHubUrl(item.external_url) : null;
+  const bases = github ? markdownBases(github) : null;
+  const skill = item.type === "skill" ? splitFrontmatter(item.body_md) : null;
+  const markdown = skill ? skill.body.trim() : item.body_md?.trim();
   const dataText =
-    item.data === null || item.data === undefined
+    item.data === null || item.data === undefined || item.type === "repo"
       ? null
       : typeof item.data === "string"
         ? item.data
@@ -126,6 +151,12 @@ export default async function ItemPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-10">
+      {item.is_public && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(itemJsonLd(item, profile?.legal?.name || profile?.name)) }}
+        />
+      )}
       <div className="flex flex-col gap-5">
         <nav className="flex items-center gap-1.5 text-sm italic text-muted">
           <Link href="/" className="hover:text-text">
@@ -143,6 +174,7 @@ export default async function ItemPage({ params }: Props) {
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <TypeBadge type={item.type} />
+                {item.ai_generated && <AiBadge model={item.model} detailed />}
                 {!item.is_public && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted">
                     <Lock className="h-3 w-3" /> Privat
@@ -169,70 +201,76 @@ export default async function ItemPage({ params }: Props) {
             <div className="glass absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-[24px] opacity-40" aria-hidden />
             <div className="glass absolute inset-0 translate-x-[5px] translate-y-[5px] rounded-[24px] opacity-70" aria-hidden />
             <div className="glass relative flex flex-col gap-5 rounded-[24px] p-6">
-              <h2 className="text-xl font-semibold">Prompt Inspector</h2>
-              <div className="scroll-thin flex max-h-[46vh] flex-col gap-3 overflow-y-auto pr-1 text-[15px] leading-relaxed">
-                {item.prompt ? (
-                  <p className="whitespace-pre-wrap break-words">
-                    <span className="font-semibold text-muted">{isMusic ? "Musik-Prompt: " : "Prompt: "}</span>
-                    {item.prompt}
-                  </p>
-                ) : (
-                  <p className="text-muted">Kein Prompt hinterlegt.</p>
-                )}
-                {item.negative_prompt && (
-                  <p className="whitespace-pre-wrap break-words text-sm text-muted">
-                    <span className="font-semibold">Negativ: </span>
-                    {item.negative_prompt}
-                  </p>
-                )}
-                {(item.model || params_.length > 0) && (
-                  <dl className="flex flex-col gap-1 text-sm">
-                    {item.model && (
-                      <div>
-                        <dt className="inline text-muted">Modell: </dt>
-                        <dd className="inline">{item.model}</dd>
-                      </div>
+              {item.type === "skill" && <SkillInspector item={item} />}
+              {item.type === "repo" && <RepoInspector item={item} />}
+              {!isCode && (
+                <>
+                  <h2 className="text-xl font-semibold">Prompt Inspector</h2>
+                  <div className="scroll-thin flex max-h-[46vh] flex-col gap-3 overflow-y-auto pr-1 text-[15px] leading-relaxed">
+                    {item.prompt ? (
+                      <p className="whitespace-pre-wrap break-words">
+                        <span className="font-semibold text-muted">{isMusic ? "Musik-Prompt: " : "Prompt: "}</span>
+                        {item.prompt}
+                      </p>
+                    ) : (
+                      <p className="text-muted">Kein Prompt hinterlegt.</p>
                     )}
-                    {params_.map(([key, value]) => (
-                      <div key={key}>
-                        <dt className="inline text-muted">{key}: </dt>
-                        <dd className="inline">
-                          {Array.isArray(value) ? value.join(", ") : typeof value === "string" ? value : JSON.stringify(value)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </div>
+                    {item.negative_prompt && (
+                      <p className="whitespace-pre-wrap break-words text-sm text-muted">
+                        <span className="font-semibold">Negativ: </span>
+                        {item.negative_prompt}
+                      </p>
+                    )}
+                    {(item.model || params_.length > 0) && (
+                      <dl className="flex flex-col gap-1 text-sm">
+                        {item.model && (
+                          <div>
+                            <dt className="inline text-muted">Modell: </dt>
+                            <dd className="inline">{item.model}</dd>
+                          </div>
+                        )}
+                        {params_.map(([key, value]) => (
+                          <div key={key}>
+                            <dt className="inline text-muted">{key}: </dt>
+                            <dd className="inline">
+                              {Array.isArray(value) ? value.join(", ") : typeof value === "string" ? value : JSON.stringify(value)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </div>
 
-              <div className="flex flex-col gap-3">
-                {item.prompt && <CopyButton text={item.prompt} label="Prompt kopieren" size="lg" iconRight className="w-full !rounded-2xl" />}
-                {isAdmin && (
-                  <Link href={`/studio?remix=${item.id}`} className="btn btn-gradient w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
-                    Ergänzen / Remixen <WandSparkles className="h-5 w-5" />
-                  </Link>
-                )}
-                {file && (
-                  <a href={`${file}&download=1`} className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
-                    Download <Download className="h-5 w-5" />
-                  </a>
-                )}
-                {!file && directAudio && (
-                  <a href={directAudio} download className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
-                    Download <Download className="h-5 w-5" />
-                  </a>
-                )}
-                {item.external_url && !directAudio && (
-                  <a
-                    href={item.external_url}
-                    target="_blank"
-                    rel="noopener"
-                    className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base"
-                  >
-                    {isMusic && service ? `Auf ${service} anhören` : "Link öffnen"} <ExternalLink className="h-5 w-5" />
-                  </a>
-                )}
-              </div>
+                  <div className="flex flex-col gap-3">
+                    {item.prompt && <CopyButton text={item.prompt} label="Prompt kopieren" size="lg" iconRight className="w-full !rounded-2xl" />}
+                    {isAdmin && (
+                      <Link href={`/studio?remix=${item.id}`} className="btn btn-gradient w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
+                        Ergänzen / Remixen <WandSparkles className="h-5 w-5" />
+                      </Link>
+                    )}
+                    {file && (
+                      <a href={`${file}&download=1`} className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
+                        Download <Download className="h-5 w-5" />
+                      </a>
+                    )}
+                    {!file && directAudio && (
+                      <a href={directAudio} download className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
+                        Download <Download className="h-5 w-5" />
+                      </a>
+                    )}
+                    {item.external_url && !directAudio && (
+                      <a
+                        href={item.external_url}
+                        target="_blank"
+                        rel="noopener"
+                        className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base"
+                      >
+                        {isMusic && service ? `Auf ${service} anhören` : "Link öffnen"} <ExternalLink className="h-5 w-5" />
+                      </a>
+                    )}
+                  </div>
+                </>
+              )}
 
               {isAdmin && (
                 <div className="flex flex-col gap-4 border-t border-line pt-4">
@@ -249,6 +287,28 @@ export default async function ItemPage({ params }: Props) {
           </aside>
         </div>
       </div>
+
+      {markdown && (
+        <section className="glass rounded-[24px] p-6 sm:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">{item.type === "skill" ? "Anleitung (SKILL.md)" : "README"}</h2>
+            {item.body_md && <CopyButton text={item.body_md} />}
+          </div>
+          {skill && Object.keys(skill.meta).length > 0 && (
+            <dl className="mb-6 grid gap-2 rounded-2xl border border-line bg-sunken p-4 font-mono text-[13px]">
+              {Object.entries(skill.meta).map(([key, value]) => (
+                <div key={key} className="flex flex-wrap gap-x-2">
+                  <dt className="text-accent">{key}:</dt>
+                  <dd className="min-w-0 break-words">{typeof value === "string" ? value : JSON.stringify(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <Markdown baseUrl={bases?.links} imageBaseUrl={bases?.images}>
+            {markdown}
+          </Markdown>
+        </section>
+      )}
 
       {item.lyrics && (
         <section className="glass rounded-[24px] p-6">

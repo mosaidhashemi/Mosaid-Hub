@@ -1,4 +1,4 @@
-import { Database, Image as ImageIcon, Music, Sparkles, Video } from "lucide-react";
+import { Database, FolderGit2, Image as ImageIcon, Music, Puzzle, Sparkles, Video } from "lucide-react";
 import { TYPE_LABELS, type ItemType } from "@/lib/types";
 
 export const TYPE_ICONS: Record<ItemType, React.ElementType> = {
@@ -6,6 +6,8 @@ export const TYPE_ICONS: Record<ItemType, React.ElementType> = {
   image: ImageIcon,
   video: Video,
   music: Music,
+  skill: Puzzle,
+  repo: FolderGit2,
   data: Database,
 };
 

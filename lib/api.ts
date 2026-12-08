@@ -113,6 +113,8 @@ export async function serializeItem(
     params: item.params,
     data: item.data,
     lyrics: item.lyrics,
+    body_md: item.body_md,
+    ai_generated: item.ai_generated,
     tags: item.tags,
     is_public: item.is_public,
     is_featured: item.is_featured,

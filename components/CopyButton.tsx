@@ -43,9 +43,10 @@ export function CopyButton({
       onClick={copy}
       className={`btn btn-glass ${sizeClass} ${iconRight ? "justify-between" : ""} ${className}`}
       aria-live="polite"
+      {...(label ? {} : { "aria-label": copied ? "Kopiert" : "Kopieren", title: "Kopieren" })}
     >
       {!iconRight && <Icon className="h-3.5 w-3.5" />}
-      {copied ? "Kopiert" : label}
+      {label ? (copied ? "Kopiert" : label) : null}
       {iconRight && <Icon className="h-4 w-4" />}
     </button>
   );

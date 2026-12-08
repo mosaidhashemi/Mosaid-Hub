@@ -86,6 +86,26 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           </aside>
           <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
         </div>
+
+        <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-4 text-xs text-muted sm:px-6">
+          <span>
+            © {new Date().getFullYear()} {profile?.legal?.name || profile?.name || "Creative Hub"}
+          </span>
+          <nav className="ml-auto flex flex-wrap gap-x-4 gap-y-1" aria-label="Rechtliches">
+            <Link href="/impressum" className="hover:text-text">
+              Impressum
+            </Link>
+            <Link href="/datenschutz" className="hover:text-text">
+              Datenschutz
+            </Link>
+            <Link href="/ki-hinweis" className="hover:text-text">
+              KI-Hinweis
+            </Link>
+            <a href="/feed.xml" className="hover:text-text">
+              RSS
+            </a>
+          </nav>
+        </footer>
       </div>
     </div>
   );

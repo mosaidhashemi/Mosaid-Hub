@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { Music, Play } from "lucide-react";
+import { RepoPreview, SkillPreview } from "@/components/CodePreview";
 import { Thumb } from "@/components/hub/Thumb";
 import { isImageMime, isVideoMime, itemFileUrl, itemThumbUrl, videoThumbnail, videoThumbnailHd } from "@/lib/media";
 import type { Item } from "@/lib/types";
@@ -43,6 +44,8 @@ export function ItemPreview({ item, className = "", big = false }: { item: Item;
       </div>
     );
   }
+  if (item.type === "repo") return <RepoPreview item={item} big={big} />;
+  if (item.type === "skill") return <SkillPreview item={item} big={big} />;
   if (item.type === "music") {
     // Song ohne Cover: Verlauf mit Noten-Symbol und stilisierter Wellenform
     // Mitte bleibt frei für die Abspiel-Taste

@@ -73,6 +73,10 @@ type CreateBody = {
   params?: Record<string, unknown>;
   data?: unknown;
   lyrics?: string;
+  /** SKILL.md bzw. README als Markdown (für Skills und Repos) */
+  body_md?: string;
+  /** KI-generiert? Wird auf der Website als „KI“ gekennzeichnet. */
+  ai_generated?: boolean;
   tags?: string[] | string;
   external_url?: string;
   file_url?: string;
@@ -155,6 +159,8 @@ export async function POST(request: NextRequest) {
     params: body.params && typeof body.params === "object" ? body.params : {},
     data: body.data ?? null,
     lyrics: body.lyrics ?? null,
+    body_md: typeof body.body_md === "string" ? body.body_md : null,
+    ai_generated: Boolean(body.ai_generated),
     tags: Array.isArray(body.tags) ? parseTags(body.tags.join(",")) : parseTags(body.tags ?? ""),
     parent_id: typeof body.parent_id === "string" ? body.parent_id : null,
     external_url: body.external_url ?? null,

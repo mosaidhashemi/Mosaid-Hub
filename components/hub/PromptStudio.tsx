@@ -122,6 +122,8 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
   const [title, setTitle] = useState("");
   const [tags, setTags] = useState("");
   const [isPublic, setIsPublic] = useState(false);
+  // Studio-Ergebnisse stammen aus KI-Modellen → standardmäßig gekennzeichnet
+  const [aiGenerated, setAiGenerated] = useState(true);
   const [collectionId, setCollectionId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -175,6 +177,7 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
         params,
         tags: parseTags(tags),
         is_public: isPublic,
+        ai_generated: aiGenerated,
         parent_id: parent?.id ?? null,
         file,
         collectionIds: collectionId ? [collectionId] : [],
@@ -293,9 +296,13 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
             Öffentlich sichtbar
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={aiGenerated} onChange={(e) => setAiGenerated(e.target.checked)} />
+            Ergebnis ist KI-generiert
           </label>
         </section>
       </div>

@@ -2,10 +2,12 @@
 
 import {
   Code2,
+  FolderGit2,
   FolderOpen,
   LayoutGrid,
   ListChecks,
   Music,
+  Puzzle,
   Settings,
   Sparkles,
   Star,
@@ -17,9 +19,11 @@ import { usePathname, useSearchParams } from "next/navigation";
 type NavItem = { href: string; label: string; icon: React.ElementType; match: (path: string, type: string | null) => boolean };
 
 const PUBLIC_NAV: NavItem[] = [
-  { href: "/", label: "Galerie", icon: LayoutGrid, match: (p, t) => p === "/" && t !== "prompt" && t !== "music" },
+  { href: "/", label: "Galerie", icon: LayoutGrid, match: (p, t) => p === "/" && !["prompt", "music", "skill", "repo"].includes(t ?? "") },
   { href: "/?type=prompt", label: "Prompts", icon: Sparkles, match: (p, t) => p === "/" && t === "prompt" },
   { href: "/?type=music", label: "Musik", icon: Music, match: (p, t) => p === "/" && t === "music" },
+  { href: "/?type=skill", label: "Skills", icon: Puzzle, match: (p, t) => p === "/" && t === "skill" },
+  { href: "/?type=repo", label: "Repos", icon: FolderGit2, match: (p, t) => p === "/" && t === "repo" },
   { href: "/sammlungen", label: "Sammlungen", icon: FolderOpen, match: (p) => p.startsWith("/sammlungen") },
   { href: "/favoriten", label: "Favoriten", icon: Star, match: (p) => p.startsWith("/favoriten") },
 ];
@@ -32,6 +36,7 @@ const ADMIN_NAV: NavItem[] = [
     icon: ListChecks,
     match: (p) => p === "/admin" || /^\/admin\/[0-9a-f-]{36}$/.test(p) || p === "/admin/neu",
   },
+  { href: "/admin/repos", label: "Repos importieren", icon: FolderGit2, match: (p) => p.startsWith("/admin/repos") },
   { href: "/admin/einbinden", label: "Einbinden", icon: Code2, match: (p) => p.startsWith("/admin/einbinden") },
   { href: "/admin/einstellungen", label: "Einstellungen", icon: Settings, match: (p) => p.startsWith("/admin/einstellungen") },
 ];
