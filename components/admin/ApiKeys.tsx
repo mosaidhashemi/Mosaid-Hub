@@ -24,7 +24,7 @@ async function sha256Hex(value: string) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function ApiKeys({ keys, enabled }: { keys: ApiKeyRow[]; enabled: boolean }) {
+export function ApiKeys({ keys }: { keys: ApiKeyRow[] }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [scope, setScope] = useState<"read" | "write">("read");
@@ -57,14 +57,6 @@ export function ApiKeys({ keys, enabled }: { keys: ApiKeyRow[]; enabled: boolean
 
   return (
     <div className="flex flex-col gap-4">
-      {!enabled && (
-        <p className="rounded-lg border border-accent/40 p-3 text-sm text-accent">
-          Hinweis: Damit API-Schlüssel funktionieren, muss in Vercel die Umgebungsvariable{" "}
-          <code className="font-mono">SUPABASE_SECRET_KEY</code> gesetzt sein. Öffentliche Einträge sind auch ohne
-          Schlüssel über die API abrufbar.
-        </p>
-      )}
-
       {created && (
         <div className="flex flex-col gap-2 rounded-lg border border-emerald-500/40 p-3 text-sm">
           <p className="text-success">Neuer Schlüssel – nur jetzt sichtbar, bitte sicher speichern:</p>
@@ -73,7 +65,8 @@ export function ApiKeys({ keys, enabled }: { keys: ApiKeyRow[]; enabled: boolean
             <CopyButton text={created} />
           </div>
           <p className="text-xs text-muted">
-            Nur serverseitig verwenden (z. B. in Umgebungsvariablen), nie im Browser-Code deiner Websites.
+            Nur serverseitig oder in deinen KI-Apps verwenden (z. B. MCP-Konfiguration), nie im Browser-Code deiner
+            Websites. Unten bei „In KI-Apps verbinden“ ist er schon eingesetzt.
           </p>
         </div>
       )}

@@ -44,6 +44,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Überall dort, wo die Sitzung gebraucht wird – nicht für statische Dateien, Embed und öffentliche API
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|embed\\.js|embed|api/v1|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|embed\\.js|embed|api/v1|api/mcp|api/cron|go/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

@@ -1,17 +1,10 @@
-import { ApiKeys, type ApiKeyRow } from "@/components/admin/ApiKeys";
+import Link from "next/link";
 import { ProfileForm } from "@/components/admin/ProfileForm";
 import { getProfile } from "@/lib/items";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function SettingsPage() {
-  const supabase = await createClient();
-  const [profile, keys] = await Promise.all([
-    getProfile(supabase),
-    supabase
-      .from("api_keys")
-      .select("id,name,prefix,scope,created_at,last_used_at")
-      .order("created_at", { ascending: false }),
-  ]);
+  const profile = await getProfile(await createClient());
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-10">
@@ -19,14 +12,16 @@ export default async function SettingsPage() {
         <h1 className="text-2xl font-bold">Profil & mein Video</h1>
         {profile ? <ProfileForm profile={profile} /> : <p className="text-danger">Profil nicht gefunden.</p>}
       </section>
-      <section className="flex flex-col gap-4">
-        <div>
-          <h2 className="text-xl font-bold">API-Schlüssel</h2>
-          <p className="text-sm text-muted">
-            Für deine anderen Websites und Automationen: private Einträge lesen oder neue Einträge per API anlegen.
-          </p>
-        </div>
-        <ApiKeys keys={(keys.data ?? []) as ApiKeyRow[]} enabled={Boolean(process.env.SUPABASE_SECRET_KEY)} />
+      <section className="glass flex flex-col gap-2 rounded-[24px] p-5 text-sm">
+        <h2 className="text-lg font-semibold">API-Schlüssel & KI-Apps</h2>
+        <p className="text-muted">
+          Schlüssel für deine Websites, den MCP-Server für Claude/Cursor und die Suche nach Bedeutung findest du jetzt
+          unter{" "}
+          <Link href="/admin/mcp" className="text-accent hover:underline">
+            KI &amp; MCP
+          </Link>
+          .
+        </p>
       </section>
     </div>
   );

@@ -7,7 +7,7 @@ import { MEDIA_BUCKET } from "@/lib/env";
 import { parseGitHubUrl } from "@/lib/github";
 import { fetchLinkInfo, fetchReadme, fetchSkillMarkdown, type LinkInfo } from "@/lib/link-info";
 import { isAudioMime, isImageMime, isUrlPath, isVideoMime, itemFileUrl, itemThumbUrl } from "@/lib/media";
-import { mimeFor, setItemCollections } from "@/lib/client-items";
+import { mimeFor, refreshEmbedding, setItemCollections, suggestMetadata } from "@/lib/client-items";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_SKILL_TOOLS, splitFrontmatter } from "@/lib/skill";
 import { ITEM_TYPES, TYPE_LABELS, type Collection, type Item, type ItemType } from "@/lib/types";
@@ -95,6 +95,8 @@ export function ItemForm({
   const [linkInfo, setLinkInfo] = useState<LinkInfo | null>(null);
   const [importing, setImporting] = useState(false);
   const [importNote, setImportNote] = useState<string | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestNote, setSuggestNote] = useState<string | null>(null);
   const [externalUrl, setExternalUrl] = useState(item?.external_url ?? "");
   const [tags, setTags] = useState(item?.tags.join(", ") ?? "");
   const [isPublic, setIsPublic] = useState(item?.is_public ?? false);
@@ -128,6 +130,36 @@ export function ItemForm({
     // YouTube/Vimeo haben ohnehin automatische Vorschaubilder – das Cover nur für Musikdienste speichern
     if (!hasThumb && info.thumbnail && (info.provider === "Spotify" || info.provider === "SoundCloud")) {
       setThumbUrl(info.thumbnail);
+    }
+  }
+
+  /** KI schlägt Titel, Beschreibung und Tags vor (leere Felder werden gefüllt, Tags ergänzt). */
+  async function suggest() {
+    setError(null);
+    setSuggesting(true);
+    try {
+      const result = await suggestMetadata({
+        type,
+        title,
+        description,
+        prompt,
+        body_md: bodyMd,
+        model,
+        url: externalUrl,
+      });
+      if (!title.trim()) setTitle(result.title);
+      if (!description.trim()) setDescription(result.description);
+      const merged = Array.from(new Set([...parseTags(tags), ...result.tags]));
+      setTags(merged.join(", "));
+      setSuggestNote(
+        title.trim() && description.trim()
+          ? `KI-Vorschlag: „${result.title}“ – Tags ergänzt.`
+          : "KI-Vorschlag übernommen – bitte kurz prüfen.",
+      );
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSuggesting(false);
     }
   }
 
@@ -276,6 +308,7 @@ export function ItemForm({
       if (!saved) throw new Error("Dieser Slug ist schon vergeben. Bitte einen anderen wählen.");
 
       await setItemCollections(supabase, id, collectionIds, item ? selectedCollections : []);
+      refreshEmbedding([id]);
 
       if (oldPaths.length) await supabase.storage.from(MEDIA_BUCKET).remove(oldPaths);
 
@@ -307,10 +340,22 @@ export function ItemForm({
       </fieldset>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          Titel *
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="input" />
-        </label>
+        <div className="flex flex-col gap-1 text-sm md:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="item-title">Titel *</label>
+            <button
+              type="button"
+              onClick={suggest}
+              disabled={suggesting || busy}
+              className="btn btn-glass !px-3 !py-1.5 text-xs"
+              title="Titel, Beschreibung und Tags aus Prompt bzw. Text vorschlagen"
+            >
+              {suggesting ? "KI denkt …" : "✨ KI-Vorschlag"}
+            </button>
+          </div>
+          <input id="item-title" value={title} onChange={(e) => setTitle(e.target.value)} required className="input" />
+          {suggestNote && <span className="text-xs text-success">{suggestNote}</span>}
+        </div>
         <label className="flex flex-col gap-1 text-sm">
           Adresse (Slug)
           <input

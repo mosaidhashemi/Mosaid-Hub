@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  Bot,
   Code2,
   FolderGit2,
   FolderOpen,
+  Layers,
   LayoutGrid,
   ListChecks,
   Music,
@@ -25,6 +27,7 @@ const PUBLIC_NAV: NavItem[] = [
   { href: "/?type=skill", label: "Skills", icon: Puzzle, match: (p, t) => p === "/" && t === "skill" },
   { href: "/?type=repo", label: "Repos", icon: FolderGit2, match: (p, t) => p === "/" && t === "repo" },
   { href: "/sammlungen", label: "Sammlungen", icon: FolderOpen, match: (p) => p.startsWith("/sammlungen") },
+  { href: "/stack", label: "KI-Stack", icon: Layers, match: (p) => p.startsWith("/stack") },
   { href: "/favoriten", label: "Favoriten", icon: Star, match: (p) => p.startsWith("/favoriten") },
 ];
 
@@ -37,6 +40,8 @@ const ADMIN_NAV: NavItem[] = [
     match: (p) => p === "/admin" || /^\/admin\/[0-9a-f-]{36}$/.test(p) || p === "/admin/neu",
   },
   { href: "/admin/repos", label: "Repos importieren", icon: FolderGit2, match: (p) => p.startsWith("/admin/repos") },
+  { href: "/admin/stack", label: "Stack verwalten", icon: Layers, match: (p) => p.startsWith("/admin/stack") },
+  { href: "/admin/mcp", label: "KI & MCP", icon: Bot, match: (p) => p.startsWith("/admin/mcp") },
   { href: "/admin/einbinden", label: "Einbinden", icon: Code2, match: (p) => p.startsWith("/admin/einbinden") },
   { href: "/admin/einstellungen", label: "Einstellungen", icon: Settings, match: (p) => p.startsWith("/admin/einstellungen") },
 ];

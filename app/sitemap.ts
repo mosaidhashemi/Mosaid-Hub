@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     })),
     { url: `${SITE_URL}/sammlungen`, lastModified: latest, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/stack`, lastModified: latest, changeFrequency: "weekly", priority: 0.7 },
     ...(collections ?? []).map((c) => ({
       url: `${SITE_URL}/sammlungen/${c.slug}`,
       lastModified: new Date(c.updated_at),

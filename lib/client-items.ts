@@ -91,6 +91,39 @@ export type NewItemInput = {
   collectionIds?: string[];
 };
 
+/** Suche nach Bedeutung aktualisieren (läuft im Hintergrund weiter, auch nach Seitenwechsel). */
+export function refreshEmbedding(ids: string[]) {
+  if (!ids.length) return;
+  fetch("/api/ai/embed", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+export type AiSuggestion = { title: string; description: string; tags: string[] };
+
+/** KI-Vorschlag für Titel, Beschreibung und Tags. */
+export async function suggestMetadata(input: {
+  type?: string;
+  title?: string;
+  description?: string;
+  prompt?: string;
+  body_md?: string;
+  model?: string;
+  url?: string;
+}): Promise<AiSuggestion> {
+  const response = await fetch("/api/ai/suggest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await response.json().catch(() => ({ error: "Keine Antwort vom KI-Dienst." }));
+  if (!response.ok) throw new Error(data.error ?? "KI-Vorschlag fehlgeschlagen.");
+  return data as AiSuggestion;
+}
+
 /** Legt einen Eintrag an (inkl. Datei-Upload und Sammlungen) und gibt id + slug zurück. */
 export async function createItem(supabase: SupabaseClient, input: NewItemInput) {
   const id = crypto.randomUUID();
@@ -130,6 +163,7 @@ export async function createItem(supabase: SupabaseClient, input: NewItemInput) 
           .from("collection_items")
           .insert(input.collectionIds.map((collection_id) => ({ collection_id, item_id: id })));
       }
+      refreshEmbedding([id]);
       return { id, slug };
     }
     if (error.code !== "23505") throw new Error(error.message);

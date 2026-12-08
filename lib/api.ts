@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MEDIA_BUCKET } from "@/lib/env";
 import { audioEmbed, directAudioUrl, isAudioMime, isUrlPath, videoEmbedUrl } from "@/lib/media";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createPublicClient } from "@/lib/supabase/public";
 import type { Item } from "@/lib/types";
 
 export const CORS_HEADERS = {
@@ -26,8 +26,34 @@ export function sha256(value: string) {
 
 export type ApiAuth =
   | { kind: "public" }
-  | { kind: "key"; scope: "read" | "write"; admin: SupabaseClient }
+  | { kind: "key"; scope: "read" | "write"; token: string }
   | { kind: "error"; response: Response };
+
+/** Fehler einer Datenbank-Funktion mit passendem HTTP-Status. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status = 400,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Ruft eine geschützte Datenbank-Funktion auf (prüft den API-Schlüssel selbst).
+ * So funktionieren API und MCP ohne den Supabase-Secret-Key.
+ */
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await createPublicClient().rpc(fn, args);
+  if (error) throw new ApiError(error.message, error.code === "42501" ? 403 : 400);
+  return data as T;
+}
+
+/** Bereich eines API-Schlüssels (read/write) oder null, wenn er ungültig ist. */
+export async function keyScope(token: string): Promise<"read" | "write" | null> {
+  const scope = await rpc<string | null>("api_key_scope", { p_key: token });
+  return scope === "read" || scope === "write" ? scope : null;
+}
 
 /** Prüft einen optionalen API-Schlüssel aus dem Authorization-Header. */
 export async function authenticate(request: Request): Promise<ApiAuth> {
@@ -37,29 +63,11 @@ export async function authenticate(request: Request): Promise<ApiAuth> {
   const token = header.replace(/^Bearer\s+/i, "").trim();
   if (!token) return { kind: "public" };
 
-  const admin = createAdminClient();
-  if (!admin) {
-    return {
-      kind: "error",
-      response: json(
-        { error: "API-Schlüssel sind noch nicht aktiviert (SUPABASE_SECRET_KEY fehlt)." },
-        { status: 503 },
-      ),
-    };
-  }
-
-  const { data } = await admin
-    .from("api_keys")
-    .select("id, scope")
-    .eq("key_hash", sha256(token))
-    .maybeSingle();
-
-  if (!data) {
+  const scope = await keyScope(token).catch(() => null);
+  if (!scope) {
     return { kind: "error", response: json({ error: "Ungültiger API-Schlüssel." }, { status: 401 }) };
   }
-
-  await admin.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
-  return { kind: "key", scope: data.scope as "read" | "write", admin };
+  return { kind: "key", scope, token };
 }
 
 export function siteOrigin(request: Request) {

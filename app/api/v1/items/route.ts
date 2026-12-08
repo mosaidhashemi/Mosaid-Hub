@@ -1,20 +1,28 @@
-import type { NextRequest } from "next/server";
-import { authenticate, CORS_HEADERS, json, serializeItem, siteOrigin } from "@/lib/api";
+import { after, type NextRequest } from "next/server";
+import { aiAvailable, embedQuery, embeddingText, toVector } from "@/lib/ai";
+import { ApiError, authenticate, CORS_HEADERS, json, rpc, serializeItem, siteOrigin } from "@/lib/api";
 import { MEDIA_BUCKET } from "@/lib/env";
 import { getCollectionBySlug, listItems } from "@/lib/items";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
-import { isItemType, ITEM_COLUMNS, type Item } from "@/lib/types";
-import { parseTags, randomSuffix, safeFileName, slugify } from "@/lib/utils";
+import { isItemType, ITEM_TYPES, type Item } from "@/lib/types";
+import { parseTags, safeFileName, slugify } from "@/lib/utils";
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+const TYPE_ERROR = `type muss eines davon sein: ${ITEM_TYPES.join(", ")}.`;
 
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
+function errorResponse(error: unknown) {
+  const status = error instanceof ApiError ? error.status : 500;
+  return json({ error: (error as Error).message }, { status });
+}
+
 /**
- * GET /api/v1/items?type=prompt|image|video|data&tag=…&q=…&collection=…&featured=1&limit=24&offset=0
- * Ohne Schlüssel: nur öffentliche Einträge. Mit Schlüssel: auch private.
+ * GET /api/v1/items?type=…&tag=…&q=…&collection=…&featured=1&limit=24&offset=0
+ * Ohne Schlüssel: nur öffentliche Einträge. Mit Schlüssel: auch private (include_private=false schaltet das ab).
  */
 export async function GET(request: NextRequest) {
   const auth = await authenticate(request);
@@ -22,16 +30,34 @@ export async function GET(request: NextRequest) {
 
   const params = request.nextUrl.searchParams;
   const rawType = params.get("type");
-  if (rawType && !isItemType(rawType)) {
-    return json({ error: "type muss prompt, image, video, music oder data sein." }, { status: 400 });
-  }
+  if (rawType && !isItemType(rawType)) return json({ error: TYPE_ERROR }, { status: 400 });
   const type = rawType && isItemType(rawType) ? rawType : undefined;
-
-  const isKey = auth.kind === "key";
-  const supabase = isKey ? auth.admin : createPublicClient();
-  const includePrivate = isKey && params.get("include_private") !== "false";
+  const limit = Number(params.get("limit")) || 24;
+  const offset = Number(params.get("offset")) || 0;
+  const featured = params.get("featured") === "1" || params.get("featured") === "true";
+  const origin = siteOrigin(request);
 
   try {
+    if (auth.kind === "key" && params.get("include_private") !== "false") {
+      const result = await rpc<{ items: Item[]; total: number } | null>("api_items", {
+        p_key: auth.token,
+        p_type: type ?? null,
+        p_tag: params.get("tag") || null,
+        p_q: params.get("q") || null,
+        p_collection: params.get("collection") || null,
+        p_featured: featured,
+        p_limit: limit,
+        p_offset: offset,
+      });
+      const admin = createAdminClient() ?? undefined;
+      const items = await Promise.all((result?.items ?? []).map((item) => serializeItem(item, origin, admin)));
+      return json(
+        { items, total: result?.total ?? 0, limit: Math.min(Math.max(limit, 1), 100), offset: Math.max(offset, 0) },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    const supabase = createPublicClient();
     const collectionSlug = params.get("collection");
     let collectionId: string | undefined;
     if (collectionSlug) {
@@ -44,21 +70,18 @@ export async function GET(request: NextRequest) {
       type,
       tag: params.get("tag") || undefined,
       q: params.get("q") || undefined,
-      featured: params.get("featured") === "1" || params.get("featured") === "true",
-      limit: Number(params.get("limit")) || 24,
-      offset: Number(params.get("offset")) || 0,
-      publicOnly: !includePrivate,
+      featured,
+      limit,
+      offset,
+      publicOnly: true,
     });
-    const origin = siteOrigin(request);
-    const items = await Promise.all(
-      result.items.map((item) => serializeItem(item, origin, isKey ? auth.admin : undefined)),
-    );
+    const items = await Promise.all(result.items.map((item) => serializeItem(item, origin)));
     return json(
       { items, total: result.total, limit: result.limit, offset: result.offset },
-      { headers: { "Cache-Control": isKey ? "no-store" : "public, max-age=30" } },
+      { headers: { "Cache-Control": auth.kind === "key" ? "no-store" : "public, max-age=30" } },
     );
   } catch (error) {
-    return json({ error: (error as Error).message }, { status: 500 });
+    return errorResponse(error);
   }
 }
 
@@ -85,7 +108,11 @@ type CreateBody = {
   is_public?: boolean;
   is_featured?: boolean;
   parent_id?: string;
+  /** Alternative zu parent_id: Slug des Original-Eintrags (für Varianten) */
+  parent_slug?: string;
 };
+
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif)$/i;
 
 /** POST /api/v1/items – neuen Eintrag anlegen (API-Schlüssel mit Bereich "write"). */
 export async function POST(request: NextRequest) {
@@ -102,9 +129,7 @@ export async function POST(request: NextRequest) {
     return json({ error: "Body muss gültiges JSON sein." }, { status: 400 });
   }
 
-  if (!isItemType(body.type)) {
-    return json({ error: "type muss prompt, image, video, music oder data sein." }, { status: 400 });
-  }
+  if (!isItemType(body.type)) return json({ error: TYPE_ERROR }, { status: 400 });
   if (body.cover_url && !/^https:\/\//.test(body.cover_url)) {
     return json({ error: "cover_url muss mit https:// beginnen." }, { status: 400 });
   }
@@ -114,8 +139,9 @@ export async function POST(request: NextRequest) {
   const id = crypto.randomUUID();
   let filePath: string | null = null;
   let fileMime: string | null = null;
+  let coverUrl = body.cover_url ?? null;
+  let externalUrl = body.external_url ?? null;
 
-  // Optional: Datei von einer URL übernehmen (z. B. generiertes Bild/Video)
   if (body.file_url) {
     let url: URL;
     try {
@@ -126,63 +152,73 @@ export async function POST(request: NextRequest) {
     if (url.protocol !== "https:" && url.protocol !== "http:") {
       return json({ error: "file_url muss http(s) sein." }, { status: 400 });
     }
-    const download = await fetch(url, { redirect: "follow" });
-    if (!download.ok) {
-      return json({ error: `Datei konnte nicht geladen werden (${download.status}).` }, { status: 400 });
+    const admin = createAdminClient();
+    if (admin) {
+      // Mit Secret Key: Datei in den eigenen Speicher übernehmen
+      const download = await fetch(url, { redirect: "follow" });
+      if (!download.ok) {
+        return json({ error: `Datei konnte nicht geladen werden (${download.status}).` }, { status: 400 });
+      }
+      const bytes = await download.arrayBuffer();
+      if (bytes.byteLength > MAX_UPLOAD_BYTES) return json({ error: "Datei ist größer als 50 MB." }, { status: 413 });
+      fileMime = download.headers.get("content-type")?.split(";")[0] || "application/octet-stream";
+      filePath = `items/${id}/${safeFileName(url.pathname.split("/").pop() || "datei")}`;
+      const { error: uploadError } = await admin.storage
+        .from(MEDIA_BUCKET)
+        .upload(filePath, bytes, { contentType: fileMime, upsert: false });
+      if (uploadError) return json({ error: uploadError.message }, { status: 500 });
+    } else {
+      // Ohne Secret Key: Datei bleibt beim Anbieter und wird verlinkt (Bilder als Vorschau)
+      if (!coverUrl && url.protocol === "https:" && IMAGE_EXT.test(url.pathname)) coverUrl = url.toString();
+      externalUrl = externalUrl ?? url.toString();
     }
-    const size = Number(download.headers.get("content-length") || 0);
-    if (size > MAX_UPLOAD_BYTES) {
-      return json({ error: "Datei ist größer als 50 MB." }, { status: 413 });
-    }
-    const bytes = await download.arrayBuffer();
-    if (bytes.byteLength > MAX_UPLOAD_BYTES) {
-      return json({ error: "Datei ist größer als 50 MB." }, { status: 413 });
-    }
-    fileMime = download.headers.get("content-type")?.split(";")[0] || "application/octet-stream";
-    const name = safeFileName(url.pathname.split("/").pop() || "datei");
-    filePath = `items/${id}/${name}`;
-    const { error: uploadError } = await auth.admin.storage
-      .from(MEDIA_BUCKET)
-      .upload(filePath, bytes, { contentType: fileMime, upsert: false });
-    if (uploadError) return json({ error: uploadError.message }, { status: 500 });
   }
 
-  const baseSlug = body.slug ? slugify(body.slug) : slugify(title);
-  const row = {
-    id,
-    type: body.type,
-    title,
-    description: body.description ?? null,
-    prompt: body.prompt ?? null,
-    negative_prompt: body.negative_prompt ?? null,
-    model: body.model ?? null,
-    params: body.params && typeof body.params === "object" ? body.params : {},
-    data: body.data ?? null,
-    lyrics: body.lyrics ?? null,
-    body_md: typeof body.body_md === "string" ? body.body_md : null,
-    ai_generated: Boolean(body.ai_generated),
-    tags: Array.isArray(body.tags) ? parseTags(body.tags.join(",")) : parseTags(body.tags ?? ""),
-    parent_id: typeof body.parent_id === "string" ? body.parent_id : null,
-    external_url: body.external_url ?? null,
-    file_path: filePath,
-    file_mime: fileMime,
-    thumb_path: body.cover_url ?? null,
-    is_public: Boolean(body.is_public),
-    is_featured: Boolean(body.is_featured),
-  };
+  try {
+    const created = await rpc<Item>("api_create_item", {
+      p_key: auth.token,
+      p_item: {
+        id,
+        type: body.type,
+        title,
+        slug: slugify(body.slug || title),
+        description: body.description ?? null,
+        prompt: body.prompt ?? null,
+        negative_prompt: body.negative_prompt ?? null,
+        model: body.model ?? null,
+        params: body.params && typeof body.params === "object" ? body.params : {},
+        data: body.data ?? null,
+        lyrics: body.lyrics ?? null,
+        body_md: typeof body.body_md === "string" ? body.body_md : null,
+        ai_generated: Boolean(body.ai_generated),
+        tags: Array.isArray(body.tags) ? parseTags(body.tags.join(",")) : parseTags(body.tags ?? ""),
+        parent_id: typeof body.parent_id === "string" ? body.parent_id : null,
+        parent_slug: typeof body.parent_slug === "string" ? body.parent_slug : null,
+        external_url: externalUrl,
+        file_path: filePath,
+        file_mime: fileMime,
+        thumb_path: coverUrl,
+        is_public: Boolean(body.is_public),
+        is_featured: Boolean(body.is_featured),
+      },
+    });
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const slug = attempt === 0 ? baseSlug : `${baseSlug}-${randomSuffix()}`;
-    const { data, error } = await auth.admin
-      .from("items")
-      .insert({ ...row, slug })
-      .select(ITEM_COLUMNS)
-      .single();
-    if (!error) {
-      const item = await serializeItem(data as unknown as Item, siteOrigin(request), auth.admin);
-      return json({ item }, { status: 201 });
+    // Embedding für die Suche nach Bedeutung im Hintergrund berechnen
+    if (aiAvailable()) {
+      const token = auth.token;
+      after(async () => {
+        try {
+          const embedding = await embedQuery(embeddingText(created));
+          await rpc("api_set_embedding", { p_key: token, p_id: created.id, p_embedding: toVector(embedding) });
+        } catch {
+          // Kein Abbruch – lässt sich später unter „Einstellungen“ nachberechnen
+        }
+      });
     }
-    if (error.code !== "23505") return json({ error: error.message }, { status: 400 });
+
+    const item = await serializeItem(created, siteOrigin(request), createAdminClient() ?? undefined);
+    return json({ item }, { status: 201 });
+  } catch (error) {
+    return errorResponse(error);
   }
-  return json({ error: "Kein freier Slug gefunden." }, { status: 409 });
 }

@@ -1,9 +1,11 @@
-import { Sparkles } from "lucide-react";
+import { Brain, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { FilterChips, Pagination } from "@/components/hub/FilterChips";
 import { ActivityPanel, ProfilePanel, StatsPanel } from "@/components/hub/SidePanels";
 import { ItemGrid } from "@/components/ItemCard";
-import { countByType, getProfile, listItems, listTags, recentActivity } from "@/lib/items";
-import { first, type RawSearchParams } from "@/lib/search-params";
+import { aiAvailable, embedQuery, toVector } from "@/lib/ai";
+import { countByType, getProfile, listItems, listTags, recentActivity, semanticSearch } from "@/lib/items";
+import { buildQuery, first, type RawSearchParams } from "@/lib/search-params";
 import { getSessionInfo } from "@/lib/supabase/server";
 import { isItemType, TYPE_LABELS } from "@/lib/types";
 
@@ -16,10 +18,24 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
   const tag = first(sp.tag);
   const q = first(sp.q);
   const page = Math.max(1, Number(first(sp.seite)) || 1);
+  // „Nach Bedeutung“: findet auch Einträge, die andere Wörter benutzen
+  const semantic = Boolean(q && first(sp.modus) === "bedeutung" && aiAvailable());
 
   const { supabase, isAdmin } = await getSessionInfo();
+  const loadItems = async () => {
+    if (semantic && q) {
+      try {
+        const found = await semanticSearch(supabase, toVector(await embedQuery(q.slice(0, 200))), 48);
+        const filtered = found.filter((item) => (!type || item.type === type) && (!tag || item.tags.includes(tag)));
+        return { items: filtered, total: filtered.length, limit: 48, offset: 0 };
+      } catch {
+        // KI nicht erreichbar → normale Wortsuche
+      }
+    }
+    return listItems(supabase, { type, tag, q, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, publicOnly: !isAdmin });
+  };
   const [result, tags, profile, activity, counts] = await Promise.all([
-    listItems(supabase, { type, tag, q, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, publicOnly: !isAdmin }),
+    loadItems(),
     listTags(supabase, !isAdmin),
     getProfile(supabase),
     isAdmin ? recentActivity(supabase) : Promise.resolve([]),
@@ -27,6 +43,7 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
   ]);
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
   const heading = q ? `Suche: „${q}“` : type ? TYPE_LABELS[type].plural : "Galerie";
+  const showModeSwitch = Boolean(q && aiAvailable());
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -37,7 +54,24 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
           <p className="mt-1 text-sm text-muted">
             {result.total} {result.total === 1 ? "Eintrag" : "Einträge"}
             {tag && <> mit #{tag}</>}
+            {semantic && " · nach Bedeutung sortiert"}
           </p>
+          {showModeSwitch && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                href={`/${buildQuery({ type, tag, q }, {})}`}
+                className={`chip !px-3 !py-1 text-xs ${!semantic ? "chip-outline-active" : ""}`}
+              >
+                Nach Wörtern
+              </Link>
+              <Link
+                href={`/${buildQuery({ type, tag, q }, { modus: "bedeutung" })}`}
+                className={`chip !px-3 !py-1 text-xs ${semantic ? "chip-outline-active" : ""}`}
+              >
+                <Brain className="h-3.5 w-3.5" /> Nach Bedeutung
+              </Link>
+            </div>
+          )}
         </div>
         <FilterChips basePath="/" type={type} tag={tag} q={q} tags={tags} />
         {result.items.length > 0 ? (
@@ -53,7 +87,7 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
             </p>
           </div>
         )}
-        <Pagination basePath="/" base={{ type, tag, q }} page={page} totalPages={totalPages} />
+        {!semantic && <Pagination basePath="/" base={{ type, tag, q }} page={page} totalPages={totalPages} />}
       </div>
 
       <div className="order-first flex flex-col gap-6 xl:order-none">

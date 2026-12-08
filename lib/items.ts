@@ -186,3 +186,34 @@ export async function countByType(supabase: SupabaseClient, publicOnly: boolean)
   );
   return Object.fromEntries(results) as Record<ItemType, number>;
 }
+
+/** Einträge in genau der Reihenfolge der IDs (nur sichtbare laut RLS). */
+export async function getItemsByIds(supabase: SupabaseClient, ids: string[]) {
+  if (!ids.length) return [];
+  const { data, error } = await supabase.from("items").select(ITEM_COLUMNS).in("id", ids);
+  if (error) throw new Error(error.message);
+  const byId = new Map(((data ?? []) as unknown as Item[]).map((item) => [item.id, item]));
+  return ids.map((id) => byId.get(id)).filter((item): item is Item => Boolean(item));
+}
+
+/** Suche nach Bedeutung: Einträge, deren Embedding dem Suchtext am nächsten ist. */
+export async function semanticSearch(supabase: SupabaseClient, embedding: string, limit = 24, minSimilarity = 0.2) {
+  const { data, error } = await supabase.rpc("match_items", { query_embedding: embedding, match_count: limit });
+  if (error) throw new Error(error.message);
+  const matches = ((data ?? []) as { id: string; similarity: number }[]).filter((m) => m.similarity >= minSimilarity);
+  return getItemsByIds(
+    supabase,
+    matches.map((m) => m.id),
+  );
+}
+
+/** Ähnliche Einträge zu einem Eintrag (leer, solange kein Embedding berechnet ist). */
+export async function similarItems(supabase: SupabaseClient, id: string, limit = 6) {
+  const { data, error } = await supabase.rpc("similar_items", { p_id: id, match_count: limit });
+  if (error) return [];
+  const matches = ((data ?? []) as { id: string; similarity: number }[]).filter((m) => m.similarity >= 0.3);
+  return getItemsByIds(
+    supabase,
+    matches.map((m) => m.id),
+  );
+}

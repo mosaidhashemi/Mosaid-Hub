@@ -108,14 +108,34 @@ export default async function DatenschutzPage() {
         </p>
       </Section>
 
-      <Section title="9. Kontakt per E-Mail">
+      <Section title="9. Suche nach Bedeutung (KI)">
+        <p>
+          Wählst du bei einer Suche „Nach Bedeutung“, wird dein Suchbegriff – ohne IP-Adresse oder andere Angaben zu dir –
+          über das Vercel AI Gateway an OpenAI (OpenAI, L.L.C., San Francisco, USA) übermittelt und in eine Zahlenfolge
+          umgerechnet, mit der ähnliche Einträge gefunden werden. Der Suchbegriff wird von mir nicht gespeichert. Nach
+          Angaben der Anbieter werden über die API übermittelte Daten nicht zum Training verwendet. Rechtsgrundlage ist dein
+          Wunsch nach dieser Suche (Art. 6 Abs. 1 lit. b DSGVO) bzw. mein berechtigtes Interesse an einer guten Suche
+          (lit. f). Für Übermittlungen in die USA gilt das EU-US Data Privacy Framework.
+        </p>
+      </Section>
+
+      <Section title="10. Empfehlungen und Affiliate-Links (KI-Stack)">
+        <p>
+          Links auf der Seite „Mein KI-Stack“ führen über eine Weiterleitung dieser Website (/go/…). Dabei zähle ich nur,
+          wie oft ein Werkzeug angeklickt wurde – ohne IP-Adresse, Cookie oder sonstige Angaben zu dir. Als „Anzeige“
+          gekennzeichnete Links sind Affiliate-Links: Der jeweilige Anbieter kann nach dem Klick auf seiner eigenen Seite
+          Cookies setzen, um einen Kauf mir zuzuordnen. Dafür gilt die Datenschutzerklärung des Anbieters.
+        </p>
+      </Section>
+
+      <Section title="11. Kontakt per E-Mail">
         <p>
           Wenn du mir schreibst, verarbeite ich deine Angaben, um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b
           bzw. f DSGVO), und lösche sie, wenn sie nicht mehr benötigt werden und keine Aufbewahrungspflichten bestehen.
         </p>
       </Section>
 
-      <Section title="10. Deine Rechte">
+      <Section title="12. Deine Rechte">
         <p>
           Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der
           Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage
@@ -125,7 +145,7 @@ export default async function DatenschutzPage() {
         </p>
       </Section>
 
-      <Section title="11. Änderungen">
+      <Section title="13. Änderungen">
         <p>
           Ich passe diese Erklärung an, wenn sich die Website ändert (z. B. wenn ein Shop oder Newsletter hinzukommt).
           Es gilt die jeweils hier veröffentlichte Fassung.

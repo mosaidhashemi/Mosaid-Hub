@@ -9,16 +9,19 @@ import { CopyButton } from "@/components/CopyButton";
 import { RepoInspector, SkillInspector } from "@/components/hub/CodeInspector";
 import { CollectionPicker } from "@/components/hub/CollectionPicker";
 import { FavoriteButton } from "@/components/hub/FavoriteButton";
+import { PromptTemplate } from "@/components/hub/PromptTemplate";
 import { VersionTree } from "@/components/hub/VersionTree";
 import { VideoPlayer } from "@/components/hub/VideoPlayer";
 import { VideoEmbedFacade } from "@/components/hub/YouTubeFacade";
+import { ItemGrid } from "@/components/ItemCard";
 import { ItemPreview } from "@/components/ItemPreview";
 import { Markdown } from "@/components/Markdown";
 import { AudioEmbedFacade } from "@/components/music/AudioEmbedFacade";
 import { TrackHero } from "@/components/music/TrackHero";
 import { TypeBadge } from "@/components/TypeBadge";
 import { markdownBases, parseGitHubUrl } from "@/lib/github";
-import { getFamily, getItemBySlug, getItemCollectionIds, getProfile, listCollectionsBasic } from "@/lib/items";
+import { getFamily, getItemBySlug, getItemCollectionIds, getProfile, listCollectionsBasic, similarItems } from "@/lib/items";
+import { toolForModel } from "@/lib/tools";
 import {
   audioEmbed,
   directAudioUrl,
@@ -125,11 +128,13 @@ export default async function ItemPage({ params }: Props) {
   if (!item) notFound();
 
   const { supabase, isAdmin } = await getSessionInfo();
-  const [family, collections, selected, profile] = await Promise.all([
+  const [family, collections, selected, profile, similar, modelTool] = await Promise.all([
     getFamily(supabase, item.id),
     isAdmin ? listCollectionsBasic(supabase) : Promise.resolve([]),
     isAdmin ? getItemCollectionIds(supabase, item.id) : Promise.resolve([]),
     getProfile(supabase),
+    similarItems(supabase, item.id, 6),
+    item.model ? toolForModel(supabase, item.model) : Promise.resolve(null),
   ]);
 
   const file = itemFileUrl(item);
@@ -226,7 +231,15 @@ export default async function ItemPage({ params }: Props) {
                         {item.model && (
                           <div>
                             <dt className="inline text-muted">Modell: </dt>
-                            <dd className="inline">{item.model}</dd>
+                            <dd className="inline">
+                              {modelTool ? (
+                                <Link href={`/stack#${modelTool.slug}`} className="text-accent hover:underline">
+                                  {item.model}
+                                </Link>
+                              ) : (
+                                item.model
+                              )}
+                            </dd>
                           </div>
                         )}
                         {params_.map(([key, value]) => (
@@ -288,6 +301,8 @@ export default async function ItemPage({ params }: Props) {
         </div>
       </div>
 
+      {item.prompt && <PromptTemplate prompt={item.prompt} />}
+
       {markdown && (
         <section className="glass rounded-[24px] p-6 sm:p-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -333,6 +348,13 @@ export default async function ItemPage({ params }: Props) {
       )}
 
       <VersionTree family={family} currentId={item.id} isAdmin={isAdmin} />
+
+      {similar.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold">Ähnliche Einträge</h2>
+          <ItemGrid items={similar} isAdmin={isAdmin} />
+        </section>
+      )}
     </div>
   );
 }

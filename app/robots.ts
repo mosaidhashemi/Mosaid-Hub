@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Verwaltung, Schnittstellen und Einbett-Ansicht nicht indexieren
-      disallow: ["/admin", "/api/", "/studio", "/embed", "/auth/"],
+      disallow: ["/admin", "/api/", "/studio", "/embed", "/auth/", "/go/"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
