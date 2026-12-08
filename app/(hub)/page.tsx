@@ -19,22 +19,29 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
   const q = first(sp.q);
   const page = Math.max(1, Number(first(sp.seite)) || 1);
   // „Nach Bedeutung“: findet auch Einträge, die andere Wörter benutzen
-  const semantic = Boolean(q && first(sp.modus) === "bedeutung" && aiAvailable());
+  const wantsSemantic = Boolean(q && first(sp.modus) === "bedeutung" && aiAvailable());
 
   const { supabase, isAdmin } = await getSessionInfo();
-  const loadItems = async () => {
-    if (semantic && q) {
+  const loadItems = async (): Promise<{
+    result: Awaited<ReturnType<typeof listItems>>;
+    mode: "semantic" | "fallback" | "text";
+  }> => {
+    if (wantsSemantic && q) {
       try {
         const found = await semanticSearch(supabase, toVector(await embedQuery(q.slice(0, 200))), 48);
         const filtered = found.filter((item) => (!type || item.type === type) && (!tag || item.tags.includes(tag)));
-        return { items: filtered, total: filtered.length, limit: 48, offset: 0 };
-      } catch {
+        return { result: { items: filtered, total: filtered.length, limit: 48, offset: 0 }, mode: "semantic" };
+      } catch (error) {
         // KI nicht erreichbar → normale Wortsuche
+        console.error("Suche nach Bedeutung fehlgeschlagen:", (error as Error).message);
+        const result = await listItems(supabase, { type, tag, q, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, publicOnly: !isAdmin });
+        return { result, mode: "fallback" };
       }
     }
-    return listItems(supabase, { type, tag, q, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, publicOnly: !isAdmin });
+    const result = await listItems(supabase, { type, tag, q, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, publicOnly: !isAdmin });
+    return { result, mode: "text" };
   };
-  const [result, tags, profile, activity, counts] = await Promise.all([
+  const [{ result, mode }, tags, profile, activity, counts] = await Promise.all([
     loadItems(),
     listTags(supabase, !isAdmin),
     getProfile(supabase),
@@ -42,6 +49,8 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
     countByType(supabase, !isAdmin),
   ]);
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  const semantic = mode === "semantic";
+  const semanticFailed = mode === "fallback";
   const heading = q ? `Suche: „${q}“` : type ? TYPE_LABELS[type].plural : "Galerie";
   const showModeSwitch = Boolean(q && aiAvailable());
 
@@ -55,18 +64,19 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
             {result.total} {result.total === 1 ? "Eintrag" : "Einträge"}
             {tag && <> mit #{tag}</>}
             {semantic && " · nach Bedeutung sortiert"}
+            {semanticFailed && " · Suche nach Bedeutung gerade nicht verfügbar, daher Wortsuche"}
           </p>
           {showModeSwitch && (
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href={`/${buildQuery({ type, tag, q }, {})}`}
-                className={`chip !px-3 !py-1 text-xs ${!semantic ? "chip-outline-active" : ""}`}
+                className={`chip !px-3 !py-1 text-xs ${!wantsSemantic ? "chip-outline-active" : ""}`}
               >
                 Nach Wörtern
               </Link>
               <Link
                 href={`/${buildQuery({ type, tag, q }, { modus: "bedeutung" })}`}
-                className={`chip !px-3 !py-1 text-xs ${semantic ? "chip-outline-active" : ""}`}
+                className={`chip !px-3 !py-1 text-xs ${wantsSemantic ? "chip-outline-active" : ""}`}
               >
                 <Brain className="h-3.5 w-3.5" /> Nach Bedeutung
               </Link>
