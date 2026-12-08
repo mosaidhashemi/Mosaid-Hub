@@ -1,4 +1,4 @@
-import { aiAvailable, embedItems, embeddingText, toVector } from "@/lib/ai";
+import { aiAvailable, aiErrorMessage, embedItems, embeddingText, toVector } from "@/lib/ai";
 import { getSessionInfo } from "@/lib/supabase/server";
 import { ITEM_COLUMNS, type Item } from "@/lib/types";
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       if (updateError) throw new Error(updateError.message);
     }
   } catch (err) {
-    return Response.json({ error: `KI-Dienst: ${(err as Error).message}` }, { status: 502 });
+    return Response.json({ error: aiErrorMessage(err) }, { status: 502 });
   }
 
   const { count } = await supabase.from("items").select("id", { count: "exact", head: true }).is("embedding", null);

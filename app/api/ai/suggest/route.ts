@@ -1,6 +1,6 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { aiAvailable, SUGGEST_MODEL } from "@/lib/ai";
+import { aiAvailable, aiErrorMessage, SUGGEST_MODEL } from "@/lib/ai";
 import { getSessionInfo } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
@@ -61,6 +61,6 @@ export async function POST(request: Request) {
       tags: Array.from(new Set(output.tags.map((t) => t.toLowerCase().trim()).filter(Boolean))).slice(0, 8),
     });
   } catch (err) {
-    return Response.json({ error: `KI-Dienst: ${(err as Error).message}` }, { status: 502 });
+    return Response.json({ error: aiErrorMessage(err) }, { status: 502 });
   }
 }

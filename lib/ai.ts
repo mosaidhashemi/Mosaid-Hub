@@ -53,3 +53,12 @@ export async function embedItems(texts: string[]) {
   });
   return embeddings;
 }
+
+/** Verständliche Fehlermeldung für KI-Probleme (z. B. fehlendes AI-Gateway-Guthaben). */
+export function aiErrorMessage(error: unknown) {
+  const message = (error as Error)?.message ?? String(error);
+  if (/free tier|credit|insufficient|quota|billing/i.test(message)) {
+    return "Für die KI-Funktionen braucht dein Vercel-Team Guthaben im AI Gateway (z. B. 5 $): vercel.com → dein Team → AI Gateway → Credits aufladen. Danach funktioniert alles automatisch.";
+  }
+  return `KI-Dienst nicht erreichbar: ${message}`;
+}

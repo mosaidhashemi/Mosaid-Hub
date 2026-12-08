@@ -40,7 +40,8 @@ export function EmbeddingBackfill({ missing, total }: { missing: number; total: 
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">
         {total - missing} von {total} Einträgen sind für die Suche nach Bedeutung und „Ähnliche Einträge“ vorbereitet.
-        Neue und geänderte Einträge werden automatisch berechnet (Kosten: Bruchteile eines Cents).
+        Neue und geänderte Einträge werden automatisch berechnet (Kosten: Bruchteile eines Cents). Voraussetzung:
+        Guthaben im Vercel AI Gateway (vercel.com → Team → AI Gateway → Credits, z. B. 5 $ reichen sehr lange).
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={run} disabled={Boolean(status && !status.startsWith("Fertig")) || missing === 0} className="btn btn-glass">

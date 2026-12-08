@@ -2,7 +2,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { after } from "next/server";
 import { z } from "zod";
-import { aiAvailable, embedQuery, embeddingText, toVector } from "@/lib/ai";
+import { aiAvailable, aiErrorMessage, embedQuery, embeddingText, toVector } from "@/lib/ai";
 import { keyScope, rpc } from "@/lib/api";
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { fillTemplate, templateVariables } from "@/lib/templates";
@@ -77,7 +77,12 @@ const handler = createMcpHandler(
         const count = limit ?? 10;
         try {
           if (semantic && query && aiAvailable()) {
-            const embedding = await embedQuery(query);
+            let embedding: number[];
+            try {
+              embedding = await embedQuery(query);
+            } catch (error) {
+              return failure(`${aiErrorMessage(error)} Tipp: ohne semantic=true suchen.`);
+            }
             const matches = await rpc<(Item & { similarity: number })[]>("api_match_items", {
               p_key: token,
               p_embedding: toVector(embedding),
