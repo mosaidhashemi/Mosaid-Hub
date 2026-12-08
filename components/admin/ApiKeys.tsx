@@ -67,7 +67,7 @@ export function ApiKeys({ keys, enabled }: { keys: ApiKeyRow[]; enabled: boolean
 
       {created && (
         <div className="flex flex-col gap-2 rounded-lg border border-emerald-500/40 p-3 text-sm">
-          <p className="text-emerald-400">Neuer Schlüssel – nur jetzt sichtbar, bitte sicher speichern:</p>
+          <p className="text-success">Neuer Schlüssel – nur jetzt sichtbar, bitte sicher speichern:</p>
           <div className="flex items-center gap-2">
             <code className="flex-1 break-all rounded bg-surface-2 p-2 font-mono text-xs">{created}</code>
             <CopyButton text={created} />

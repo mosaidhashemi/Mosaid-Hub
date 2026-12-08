@@ -4,8 +4,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MEDIA_BUCKET } from "@/lib/env";
-import { isImageMime, isVideoMime, itemFileUrl, itemThumbUrl } from "@/lib/media";
-import { setItemCollections } from "@/lib/client-items";
+import { isAudioMime, isImageMime, isUrlPath, isVideoMime, itemFileUrl, itemThumbUrl } from "@/lib/media";
+import { mimeFor, setItemCollections } from "@/lib/client-items";
 import { createClient } from "@/lib/supabase/client";
 import { ITEM_TYPES, TYPE_LABELS, type Collection, type Item, type ItemType } from "@/lib/types";
 import { parseTags, randomSuffix, safeFileName, slugify } from "@/lib/utils";
@@ -25,6 +25,8 @@ const MODEL_SUGGESTIONS = [
   "Sora",
   "Veo",
   "Seedance",
+  "Suno",
+  "Udio",
   "ChatGPT",
   "Claude",
   "Gemini",
@@ -34,6 +36,7 @@ const ACCEPT: Record<ItemType, string> = {
   prompt: "image/*,video/*",
   image: "image/*",
   video: "video/*",
+  music: "audio/*,.mp3,.wav,.m4a,.flac,.ogg",
   data: "*/*",
 };
 
@@ -67,6 +70,7 @@ export function ItemForm({
     item && Object.keys(item.params ?? {}).length ? JSON.stringify(item.params, null, 2) : "",
   );
   const [data, setData] = useState(stringify(item?.data));
+  const [lyrics, setLyrics] = useState(item?.lyrics ?? "");
   const [externalUrl, setExternalUrl] = useState(item?.external_url ?? "");
   const [tags, setTags] = useState(item?.tags.join(", ") ?? "");
   const [isPublic, setIsPublic] = useState(item?.is_public ?? false);
@@ -86,7 +90,7 @@ export function ItemForm({
     const path = `items/${id}/${prefix}${Date.now()}-${safeFileName(f.name)}`;
     const { error: uploadError } = await createClient()
       .storage.from(MEDIA_BUCKET)
-      .upload(path, f, { contentType: f.type || undefined, upsert: false });
+      .upload(path, f, { contentType: mimeFor(f), upsert: false });
     if (uploadError) throw new Error(`Upload fehlgeschlagen: ${uploadError.message}`);
     return path;
   }
@@ -135,7 +139,7 @@ export function ItemForm({
         setStatus("Datei wird hochgeladen …");
         if (filePath) oldPaths.push(filePath);
         filePath = await upload(id, file, "");
-        fileMime = file.type || "application/octet-stream";
+        fileMime = mimeFor(file);
       } else if (removeFile && filePath) {
         oldPaths.push(filePath);
         filePath = null;
@@ -144,10 +148,10 @@ export function ItemForm({
 
       if (thumb) {
         setStatus("Vorschaubild wird hochgeladen …");
-        if (thumbPath) oldPaths.push(thumbPath);
+        if (thumbPath && !isUrlPath(thumbPath)) oldPaths.push(thumbPath);
         thumbPath = await upload(id, thumb, "thumb-");
       } else if (removeThumb && thumbPath) {
-        oldPaths.push(thumbPath);
+        if (!isUrlPath(thumbPath)) oldPaths.push(thumbPath);
         thumbPath = null;
       }
 
@@ -161,6 +165,7 @@ export function ItemForm({
         model: model.trim() || null,
         params: parsedParams,
         data: parsedData,
+        lyrics: type === "music" ? lyrics.trim() || null : (item?.lyrics ?? null),
         external_url: externalUrl.trim() || null,
         tags: parseTags(tags),
         is_public: isPublic,
@@ -252,23 +257,37 @@ export function ItemForm({
         {showPrompt && (
           <>
             <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              Prompt
+              {type === "music" ? "Musik-Prompt (Stil, Genre, Stimmung, Instrumente)" : "Prompt"}
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                rows={6}
+                rows={type === "music" ? 3 : 6}
+                placeholder={type === "music" ? "z. B. keltische Harfe, sanfte Streicher, Wald-Atmosphäre, 70 BPM" : undefined}
                 className="input font-mono text-sm"
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              Negativ-Prompt (optional)
-              <textarea
-                value={negativePrompt}
-                onChange={(e) => setNegativePrompt(e.target.value)}
-                rows={2}
-                className="input font-mono text-sm"
-              />
-            </label>
+            {type === "music" ? (
+              <label className="flex flex-col gap-1 text-sm md:col-span-2">
+                Songtext (optional)
+                <textarea
+                  value={lyrics}
+                  onChange={(e) => setLyrics(e.target.value)}
+                  rows={8}
+                  placeholder={"[Strophe 1]\n…\n\n[Refrain]\n…"}
+                  className="input text-sm"
+                />
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1 text-sm md:col-span-2">
+                Negativ-Prompt (optional)
+                <textarea
+                  value={negativePrompt}
+                  onChange={(e) => setNegativePrompt(e.target.value)}
+                  rows={2}
+                  className="input font-mono text-sm"
+                />
+              </label>
+            )}
           </>
         )}
 
@@ -300,7 +319,15 @@ export function ItemForm({
       <div className="glass grid gap-4 rounded-2xl p-4 md:grid-cols-2">
         <div className="flex flex-col gap-2 text-sm">
           <span>
-            {type === "image" ? "Bild" : type === "video" ? "Video" : type === "data" ? "Datei (z. B. PDF, CSV)" : "Ergebnis (Bild/Video, optional)"}{" "}
+            {type === "image"
+              ? "Bild"
+              : type === "video"
+                ? "Video"
+                : type === "music"
+                  ? "Audiodatei (MP3, WAV, M4A …)"
+                  : type === "data"
+                    ? "Datei (z. B. PDF, CSV)"
+                    : "Ergebnis (Bild/Video, optional)"}{" "}
             <span className="text-muted">max. 50 MB</span>
           </span>
           {currentFile && !file && (
@@ -309,6 +336,8 @@ export function ItemForm({
                 <img src={currentFile} alt="" className="h-16 w-24 rounded-lg object-cover" />
               ) : isVideoMime(item?.file_mime) ? (
                 <video src={currentFile} className="h-16 w-24 rounded-lg object-cover" muted />
+              ) : isAudioMime(item?.file_mime) ? (
+                <audio src={currentFile} controls preload="none" className="h-10 max-w-[16rem]" />
               ) : (
                 <a href={currentFile} target="_blank" className="text-accent hover:underline">
                   Aktuelle Datei
@@ -328,10 +357,10 @@ export function ItemForm({
           />
         </div>
 
-        {(type === "video" || type === "data") && (
+        {(type === "video" || type === "data" || type === "music") && (
           <div className="flex flex-col gap-2 text-sm">
             <span>
-              Vorschaubild <span className="text-muted">(optional)</span>
+              {type === "music" ? "Cover" : "Vorschaubild"} <span className="text-muted">(optional)</span>
             </span>
             {currentThumb && !thumb && (
               <div className="flex items-center gap-3">
@@ -352,12 +381,13 @@ export function ItemForm({
         )}
 
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          Link (YouTube, Vimeo oder Quelle)
+          {type === "music" ? "Link (Spotify, SoundCloud, Suno, YouTube oder direkte MP3)" : "Link (YouTube, Vimeo oder Quelle)"}
           <input
-            type="url"
+            type="text"
+            inputMode="url"
             value={externalUrl}
             onChange={(e) => setExternalUrl(e.target.value)}
-            placeholder="https://www.youtube.com/watch?v=…"
+            placeholder={type === "music" ? "https://open.spotify.com/track/…" : "https://www.youtube.com/watch?v=…"}
             className="input"
           />
         </label>
@@ -375,7 +405,7 @@ export function ItemForm({
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
-            Als Highlight auf der Startseite zeigen
+            Favorit (Stern{type === "music" ? " – spielt bei „Meine Musik“ zuerst" : ""})
           </label>
         </div>
       </div>

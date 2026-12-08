@@ -46,7 +46,7 @@ export function QuickCapture() {
       <button
         type="submit"
         disabled={busy || !text.trim()}
-        className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-xl text-cyan-300 hover:bg-white/5 disabled:opacity-40"
+        className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-xl text-accent hover:bg-hover disabled:opacity-40"
         aria-label="Speichern"
       >
         <Plus className="h-4 w-4" />

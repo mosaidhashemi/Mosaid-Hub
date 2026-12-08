@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MEDIA_BUCKET } from "@/lib/env";
-import { videoEmbedUrl } from "@/lib/media";
+import { audioEmbed, directAudioUrl, isAudioMime, isUrlPath, videoEmbedUrl } from "@/lib/media";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Item } from "@/lib/types";
 
@@ -76,9 +76,15 @@ export async function serializeItem(
   let thumbUrl: string | null = null;
   const version = encodeURIComponent(item.updated_at);
 
+  const absolute = (path: string) => (path.startsWith("/") ? `${origin}${path}` : path);
+
   if (item.is_public || !admin) {
     if (item.file_path) fileUrl = `${origin}/api/media/${item.id}?v=${version}`;
-    if (item.thumb_path) thumbUrl = `${origin}/api/media/${item.id}?variant=thumb&v=${version}`;
+    if (item.thumb_path) {
+      thumbUrl = isUrlPath(item.thumb_path)
+        ? absolute(item.thumb_path)
+        : `${origin}/api/media/${item.id}?variant=thumb&v=${version}`;
+    }
   } else {
     // Private Dateien: direkt signierte Links (1 Stunde gültig)
     const storage = admin.storage.from(MEDIA_BUCKET);
@@ -86,9 +92,14 @@ export async function serializeItem(
       fileUrl = (await storage.createSignedUrl(item.file_path, 3600)).data?.signedUrl ?? null;
     }
     if (item.thumb_path) {
-      thumbUrl = (await storage.createSignedUrl(item.thumb_path, 3600)).data?.signedUrl ?? null;
+      thumbUrl = isUrlPath(item.thumb_path)
+        ? absolute(item.thumb_path)
+        : ((await storage.createSignedUrl(item.thumb_path, 3600)).data?.signedUrl ?? null);
     }
   }
+
+  const directAudio = directAudioUrl(item.external_url);
+  const audioUrl = isAudioMime(item.file_mime) ? fileUrl : directAudio ? absolute(directAudio) : null;
 
   return {
     id: item.id,
@@ -101,6 +112,7 @@ export async function serializeItem(
     model: item.model,
     params: item.params,
     data: item.data,
+    lyrics: item.lyrics,
     tags: item.tags,
     is_public: item.is_public,
     is_featured: item.is_featured,
@@ -108,8 +120,10 @@ export async function serializeItem(
     file_url: fileUrl,
     file_mime: item.file_mime,
     thumb_url: thumbUrl,
-    external_url: item.external_url,
+    audio_url: audioUrl,
+    external_url: item.external_url ? absolute(item.external_url) : null,
     video_embed_url: videoEmbedUrl(item.external_url),
+    audio_embed_url: audioEmbed(item.external_url)?.src ?? null,
     page_url: item.is_public ? `${origin}/eintrag/${item.slug}` : null,
     created_at: item.created_at,
     updated_at: item.updated_at,

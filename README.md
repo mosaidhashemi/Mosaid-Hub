@@ -1,8 +1,14 @@
 # Creative Hub
 
-Persönliche Website + zentrale Datenbank für **Prompts, Bilder, Videos und Daten** – mit eigenem Video,
-öffentlicher Galerie, Sammlungen, Remix-Versionsverlauf, Prompt-Studio, Admin-Bereich und Einbindung in
-beliebige andere Websites. Dunkles Glas-Design mit Cyan→Violett-Verlauf.
+Persönliche Website + zentrale Datenbank für **Prompts, Bilder, Videos, Musik und Daten** – mit eigenem Video,
+öffentlicher Galerie, Sammlungen, Remix-Versionsverlauf, Prompt-Studio, Musik-Player, Admin-Bereich und
+Einbindung in beliebige andere Websites. Glas-Design mit Cyan→Violett-Verlauf in **Hell und Dunkel**.
+
+- **Hell/Dunkel:** folgt beim ersten Besuch der Geräte-Einstellung; Umschalter oben (System → Hell → Dunkel),
+  die Wahl wird im Browser gespeichert.
+- **Musik:** Songs als MP3/WAV/M4A hochladen (mit Cover und Songtext) oder per Link (Spotify, SoundCloud,
+  Suno, direkte MP3). Der **Musik-Player** unten läuft beim Stöbern weiter und startet nie von selbst.
+  Der ♪-Knopf oben spielt „Meine Musik“ (Favoriten zuerst). Unterstützt Medientasten von Handy und PC.
 
 - **Technik:** Next.js 16 (App Router) auf Vercel · Supabase (Postgres, Storage, Auth)
 - **Supabase-Projekt:** `mosaid-hub` (`xotpunblytduwhpqzcnf`, Frankfurt)
@@ -37,13 +43,13 @@ Speicher und werden nur über kurzlebige, signierte Links ausgeliefert.
 
 | Attribut | Werte |
 |---|---|
-| `data-type` | `prompt`, `image`, `video`, `data` (leer = alle) |
+| `data-type` | `prompt`, `image`, `video`, `music`, `data` (leer = alle) |
 | `data-tag` | ein Tag, z. B. `marketing` |
 | `data-collection` | Slug einer Sammlung, z. B. `kampagne-2026` |
 | `data-q` | Suchbegriff |
 | `data-limit` | Anzahl (1–100, Standard 12) |
 | `data-featured` | `1` = nur Highlights |
-| `data-theme` | `dark` (Standard) oder `light` |
+| `data-theme` | `auto` (Standard, folgt dem Gerät des Besuchers), `light` oder `dark` |
 | `data-target` | CSS-Selektor eines Containers, z. B. `#galerie` |
 
 Das iframe passt seine Höhe automatisch an.
@@ -72,8 +78,9 @@ curl -X POST "https://DEINE-ADRESSE/api/v1/items" \
        "tags":["stadt","neon"],"file_url":"https://.../bild.png","is_public":true}'
 ```
 
-Felder: `type`*, `title`*, `slug`, `description`, `prompt`, `negative_prompt`, `model`, `params` (Objekt),
-`data` (beliebiges JSON), `tags`, `external_url`, `file_url` (wird übernommen, max. 50 MB), `is_public`, `is_featured`
+Felder: `type`* (`prompt`, `image`, `video`, `music`, `data`), `title`*, `slug`, `description`, `prompt`,
+`negative_prompt`, `model`, `params` (Objekt), `data` (beliebiges JSON), `lyrics` (Songtext), `tags`, `external_url`,
+`file_url` (wird übernommen, max. 50 MB, z. B. eine MP3), `cover_url` (https-Link auf ein Cover), `is_public`, `is_featured`
 (= Favorit), `parent_id` (Variation eines anderen Eintrags).
 
 ## Einrichtung
@@ -94,7 +101,11 @@ Supabase → Authentication → URL Configuration: **Site URL** auf die Vercel-A
 Erstes Konto: unter `/admin/login` → „Einmalig registrieren“. Das **erste** Konto wird automatisch Admin.
 Danach in Supabase → Authentication → Sign In / Providers → „Allow new users to sign up“ ausschalten.
 
-Datenbankschema: `supabase/migrations/` (0001 Grundschema, 0002 Sammlungen & Versionen, 0003 Zeitstempel).
+Datenbankschema: `supabase/migrations/` (0001 Grundschema, 0002 Sammlungen & Versionen, 0003 Zeitstempel,
+0004 Musik & Songtext).
+
+Songs, die direkt mit der Website ausgeliefert werden, liegen in `public/musik/` (z. B. „Woodland Sanctuary“) und
+sind als Eintrag mit `external_url = /musik/<datei>.mp3` und `thumb_path = /musik/<cover>.jpg` angelegt.
 
 Der Markenname steht zentral in `lib/brand.ts`.
 

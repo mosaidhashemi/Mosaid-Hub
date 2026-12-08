@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ThemeToggle } from "@/components/hub/ThemeToggle";
 import { LogoMark } from "@/components/Logo";
 import { BRAND } from "@/lib/brand";
 import { LoginForm } from "./LoginForm";
@@ -14,6 +15,7 @@ export default async function LoginPage({
   const confirmError = sp.fehler === "bestaetigung";
   return (
     <main className="stars relative grid min-h-screen place-items-center px-5 py-16">
+      <ThemeToggle className="absolute right-5 top-5 z-20" />
       <div className="glass-frame relative z-10 w-full max-w-sm rounded-[26px] p-7">
         <div className="mb-6 flex items-center gap-3">
           <LogoMark size={40} />

@@ -37,11 +37,11 @@ function TreeNode({ node, currentId, isAdmin }: { node: Node; currentId: string;
     <li>
       <div className={`glass w-64 rounded-[20px] p-3 text-left ${isCurrent ? "glow-cyan" : ""}`}>
         <div className="mb-2 flex items-start gap-2.5">
-          <div className="h-11 w-14 shrink-0 overflow-hidden rounded-xl bg-black/30">
+          <div className="h-11 w-14 shrink-0 overflow-hidden rounded-xl bg-sunken">
             <ItemPreview item={item} />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="inline-block rounded-full border border-line bg-white/5 px-2 py-0.5 text-[10px] text-muted">
+            <span className="inline-block rounded-full border border-line bg-hover px-2 py-0.5 text-[10px] text-muted">
               Version {node.version}
             </span>
             <p className="mt-0.5 truncate text-sm font-semibold">{node.version === "1.0" ? "Basis-Prompt" : item.title}</p>
@@ -52,12 +52,12 @@ function TreeNode({ node, currentId, isAdmin }: { node: Node; currentId: string;
           <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px]">
             <span className="text-muted">Änderungen</span>
             {diff.added.slice(0, 3).map((w, i) => (
-              <span key={`a${i}`} className="rounded-md bg-emerald-400/15 px-1.5 text-emerald-300">
+              <span key={`a${i}`} className="rounded-md bg-success/15 px-1.5 text-success">
                 +{w}
               </span>
             ))}
             {diff.removed.slice(0, 3).map((w, i) => (
-              <span key={`r${i}`} className="rounded-md bg-rose-400/15 px-1.5 text-rose-300 line-through">
+              <span key={`r${i}`} className="rounded-md bg-danger/15 px-1.5 text-danger line-through">
                 −{w}
               </span>
             ))}
@@ -94,7 +94,7 @@ export function VersionTree({ family, currentId, isAdmin }: { family: Item[]; cu
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <GitBranch className="h-5 w-5 text-cyan-300" />
+        <GitBranch className="h-5 w-5 text-accent" />
         <h2 className="text-xl font-bold">Remix-Baum & Versionsverlauf</h2>
         <span className="text-sm text-muted">· {family.length} Versionen</span>
       </div>

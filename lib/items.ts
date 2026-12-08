@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ITEM_COLUMNS,
+  ITEM_TYPES,
   type Collection,
   type CollectionWithItems,
   type Item,
@@ -171,14 +172,13 @@ export async function recentActivity(supabase: SupabaseClient, limit = 8) {
 
 /** Anzahl Einträge je Art (für die Übersicht). */
 export async function countByType(supabase: SupabaseClient, publicOnly: boolean) {
-  const types = ["prompt", "image", "video", "data"] as const;
   const results = await Promise.all(
-    types.map(async (type) => {
+    ITEM_TYPES.map(async (type) => {
       let request = supabase.from("items").select("id", { count: "exact", head: true }).eq("type", type);
       if (publicOnly) request = request.eq("is_public", true);
       const { count } = await request;
       return [type, count ?? 0] as const;
     }),
   );
-  return Object.fromEntries(results) as Record<(typeof types)[number], number>;
+  return Object.fromEntries(results) as Record<ItemType, number>;
 }

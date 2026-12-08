@@ -21,13 +21,13 @@ export function ActivityPanel({ items }: { items: Item[] }) {
           {items.map((item) => {
             const isNew = Math.abs(Date.parse(item.updated_at) - Date.parse(item.created_at)) < 5000;
             return (
-              <li key={item.id} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-white/[0.04]">
-                <Link href={`/eintrag/${item.slug}`} className="h-11 w-14 shrink-0 overflow-hidden rounded-xl bg-black/30">
+              <li key={item.id} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-hover">
+                <Link href={`/eintrag/${item.slug}`} className="h-11 w-14 shrink-0 overflow-hidden rounded-xl bg-sunken">
                   <ItemPreview item={item} />
                 </Link>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
-                    <span className={isNew ? "text-cyan-300" : "text-violet-300"}>{isNew ? "Neu" : "Bearbeitet"}:</span>{" "}
+                    <span className={isNew ? "text-accent" : "text-accent-2"}>{isNew ? "Neu" : "Bearbeitet"}:</span>{" "}
                     {item.title}
                   </p>
                   <p className="flex items-center gap-1 text-xs text-muted">
@@ -99,7 +99,7 @@ export function StatsPanel({ counts }: { counts: Record<ItemType, number> }) {
         <Link
           key={type}
           href={`/?type=${type}`}
-          className="rounded-2xl border border-transparent p-3 transition hover:border-line hover:bg-white/[0.04]"
+          className="rounded-2xl border border-transparent p-3 transition last:odd:col-span-2 hover:border-line hover:bg-hover"
         >
           <span className="text-gradient text-2xl font-bold">{counts[type]}</span>
           <span className="block text-xs text-muted">{TYPE_LABELS[type].plural}</span>

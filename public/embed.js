@@ -1,8 +1,9 @@
 /*!
  * Mosaid Hub – Einbettung
- * <script src="https://DEINE-ADRESSE/embed.js" data-type="image" data-tag="marketing" data-limit="12" data-theme="light"></script>
- * Optionale Attribute: data-type (prompt|image|video|data), data-tag, data-collection, data-q, data-limit, data-featured="1",
- * data-theme (dark|light), data-target (CSS-Selektor eines Containers statt direkt nach dem Script)
+ * <script src="https://DEINE-ADRESSE/embed.js" data-type="image" data-tag="marketing" data-limit="12"></script>
+ * Optionale Attribute: data-type (prompt|image|video|music|data), data-tag, data-collection, data-q, data-limit,
+ * data-featured="1", data-theme (auto|dark|light – Standard: auto = folgt dem Gerät des Besuchers),
+ * data-target (CSS-Selektor eines Containers statt direkt nach dem Script)
  */
 (function () {
   var script = document.currentScript;
@@ -26,7 +27,10 @@
   iframe.style.border = "0";
   iframe.style.display = "block";
   iframe.style.minHeight = "200px";
+  iframe.style.colorScheme = "normal";
   iframe.setAttribute("scrolling", "no");
+  // Erlaubt Musik/Videos nach einem Klick im iframe
+  iframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
 
   window.addEventListener("message", function (event) {
     if (event.origin !== origin) return;

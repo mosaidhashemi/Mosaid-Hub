@@ -11,17 +11,23 @@ import { VersionTree } from "@/components/hub/VersionTree";
 import { VideoPlayer } from "@/components/hub/VideoPlayer";
 import { VideoEmbedFacade } from "@/components/hub/YouTubeFacade";
 import { ItemPreview } from "@/components/ItemPreview";
+import { AudioEmbedFacade } from "@/components/music/AudioEmbedFacade";
+import { TrackHero } from "@/components/music/TrackHero";
 import { TypeBadge } from "@/components/TypeBadge";
 import { getFamily, getItemBySlug, getItemCollectionIds, listCollectionsBasic } from "@/lib/items";
 import {
+  audioEmbed,
+  directAudioUrl,
   isImageMime,
   isVideoMime,
   itemFileUrl,
   itemThumbUrl,
+  musicServiceName,
   videoEmbedUrl,
   videoThumbnail,
   videoThumbnailHd,
 } from "@/lib/media";
+import { toTrack, toTracks } from "@/lib/music";
 import { getSessionInfo } from "@/lib/supabase/server";
 import { TYPE_LABELS, type Item } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -40,9 +46,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: item.title, description: item.description ?? item.prompt?.slice(0, 160) ?? undefined };
 }
 
-function Media({ item }: { item: Item }) {
+function Media({ item, family }: { item: Item; family: Item[] }) {
   const file = itemFileUrl(item);
   const embed = videoEmbedUrl(item.external_url);
+
+  if (item.type === "music") {
+    const own = toTrack(item);
+    if (own) {
+      // Warteschlange: dieser Song und seine Versionen
+      const familyTracks = toTracks(family);
+      const queue = familyTracks.some((t) => t.id === own.id) ? familyTracks : [own];
+      return <TrackHero tracks={queue} index={queue.findIndex((t) => t.id === own.id)} title={item.title} />;
+    }
+    const audio = audioEmbed(item.external_url);
+    if (audio) return <AudioEmbedFacade embed={audio} title={item.title} cover={itemThumbUrl(item)} />;
+    return <TrackHero tracks={[]} index={0} title={item.title} />;
+  }
+
   if (file && isImageMime(item.file_mime)) {
     return (
       <a href={file} target="_blank" rel="noopener" className="glass block overflow-hidden rounded-[24px] p-2">
@@ -93,6 +113,9 @@ export default async function ItemPage({ params }: Props) {
   ]);
 
   const file = itemFileUrl(item);
+  const directAudio = directAudioUrl(item.external_url);
+  const service = musicServiceName(item.external_url);
+  const isMusic = item.type === "music";
   const params_ = Object.entries(item.params ?? {}).filter(([key]) => key !== "Grundidee");
   const dataText =
     item.data === null || item.data === undefined
@@ -116,7 +139,7 @@ export default async function ItemPage({ params }: Props) {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
           <div className="flex min-w-0 flex-col gap-5">
-            <Media item={item} />
+            <Media item={item} family={family} />
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <TypeBadge type={item.type} />
@@ -150,7 +173,7 @@ export default async function ItemPage({ params }: Props) {
               <div className="scroll-thin flex max-h-[46vh] flex-col gap-3 overflow-y-auto pr-1 text-[15px] leading-relaxed">
                 {item.prompt ? (
                   <p className="whitespace-pre-wrap break-words">
-                    <span className="font-semibold text-muted">Prompt: </span>
+                    <span className="font-semibold text-muted">{isMusic ? "Musik-Prompt: " : "Prompt: "}</span>
                     {item.prompt}
                   </p>
                 ) : (
@@ -194,14 +217,19 @@ export default async function ItemPage({ params }: Props) {
                     Download <Download className="h-5 w-5" />
                   </a>
                 )}
-                {item.external_url && (
+                {!file && directAudio && (
+                  <a href={directAudio} download className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
+                    Download <Download className="h-5 w-5" />
+                  </a>
+                )}
+                {item.external_url && !directAudio && (
                   <a
                     href={item.external_url}
                     target="_blank"
                     rel="noopener"
                     className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base"
                   >
-                    Link öffnen <ExternalLink className="h-5 w-5" />
+                    {isMusic && service ? `Auf ${service} anhören` : "Link öffnen"} <ExternalLink className="h-5 w-5" />
                   </a>
                 )}
               </div>
@@ -221,6 +249,16 @@ export default async function ItemPage({ params }: Props) {
           </aside>
         </div>
       </div>
+
+      {item.lyrics && (
+        <section className="glass rounded-[24px] p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Songtext</h2>
+            <CopyButton text={item.lyrics} />
+          </div>
+          <div className="whitespace-pre-line text-[15px] leading-relaxed sm:columns-2 sm:gap-10">{item.lyrics}</div>
+        </section>
+      )}
 
       {dataText && (
         <section className="glass rounded-[24px] p-6">

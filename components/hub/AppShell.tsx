@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { MobileNav, SidebarNav } from "@/components/hub/SidebarNav";
 import { NewPostButton } from "@/components/hub/NewPostModal";
+import { ThemeToggle } from "@/components/hub/ThemeToggle";
+import { PlayMyMusicButton } from "@/components/music/PlayMyMusicButton";
 import { getProfile, listCollectionsBasic } from "@/lib/items";
 import { profileMediaUrl } from "@/lib/media";
 import { getSessionInfo } from "@/lib/supabase/server";
@@ -28,15 +30,17 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
               type="search"
               name="q"
               placeholder="Suche…"
-              className="input !rounded-full !bg-white/[0.04] !py-2.5 !pl-11"
+              className="input !rounded-full !py-2.5 !pl-11"
               aria-label="Suchen"
             />
           </form>
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             {isAdmin && <NewPostButton collections={collections} />}
+            <PlayMyMusicButton />
+            <ThemeToggle />
             {isAdmin ? (
               <>
-                <Link href="/admin/einstellungen" className="btn btn-glass !p-2.5" title="Einstellungen">
+                <Link href="/admin/einstellungen" className="btn btn-glass hidden !p-2.5 sm:inline-flex" title="Einstellungen">
                   <Settings className="h-4 w-4" />
                 </Link>
                 <form action="/auth/logout" method="post">
@@ -52,7 +56,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <Link
               href="/"
-              className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-white/20 bg-gradient-to-br from-cyan-400 to-violet-500 text-sm font-bold text-white shadow-[0_0_18px_-4px_rgb(56_189_248)]"
+              className="hidden h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-white/20 bg-gradient-to-br sm:grid from-cyan-400 to-violet-500 text-sm font-bold text-white shadow-[0_0_18px_-4px_rgb(56_189_248)]"
               title={profile?.name ?? ""}
             >
               {profile?.avatar_path ? (

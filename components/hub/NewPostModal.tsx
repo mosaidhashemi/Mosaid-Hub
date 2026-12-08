@@ -1,16 +1,17 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { FileText, Plus, Upload, X } from "lucide-react";
+import { FileText, Music, Plus, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createItem, MODEL_SUGGESTIONS, titleFrom, typeForFile } from "@/lib/client-items";
+import { audioEmbed, directAudioUrl, musicServiceName } from "@/lib/media";
 import { createClient } from "@/lib/supabase/client";
 import { useObjectUrl } from "@/lib/use-object-url";
 import type { Collection } from "@/lib/types";
 import { parseTags } from "@/lib/utils";
 
-const QUICK_MODELS = ["Midjourney", "GPT Image", "Flux", "Kling", "Veo", "ChatGPT"];
+const QUICK_MODELS = ["Midjourney", "GPT Image", "Flux", "Kling", "Veo", "Suno", "ChatGPT"];
 
 export function NewPostButton({ collections }: { collections: Collection[] }) {
   const [open, setOpen] = useState(false);
@@ -28,12 +29,12 @@ export function NewPostButton({ collections }: { collections: Collection[] }) {
 function FileThumb({ file, onRemove }: { file: File; onRemove: () => void }) {
   const url = useObjectUrl(file, file.type.startsWith("image/") || file.type.startsWith("video/"));
   return (
-    <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-line bg-black/30">
+    <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-line bg-sunken">
       {url && file.type.startsWith("image/") && <img src={url} alt="" className="h-full w-full object-cover" />}
       {url && file.type.startsWith("video/") && <video src={url} muted className="h-full w-full object-cover" />}
       {!url && (
         <div className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center text-[10px] text-muted">
-          <FileText className="h-5 w-5" />
+          {typeForFile(file) === "music" ? <Music className="h-5 w-5 text-accent" /> : <FileText className="h-5 w-5" />}
           <span className="line-clamp-2 break-all">{file.name}</span>
         </div>
       )}
@@ -88,26 +89,41 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
       is_public: isPublic,
       collectionIds: collectionId ? [collectionId] : [],
     };
+    const stemOf = (file: File) => file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
+    const audioFiles = files.filter((f) => typeForFile(f) === "music");
+    const imageFiles = files.filter((f) => typeForFile(f) === "image");
     try {
       if (files.length === 0) {
         setStatus("Wird gespeichert …");
         const isVideoLink = /youtu|vimeo/.test(externalUrl);
+        const isMusicLink = Boolean(audioEmbed(externalUrl) || directAudioUrl(externalUrl) || musicServiceName(externalUrl));
         await createItem(supabase, {
           ...common,
-          type: isVideoLink ? "video" : "prompt",
-          title: title || titleFrom(prompt, "Neuer Prompt"),
+          type: isMusicLink && !isVideoLink ? "music" : isVideoLink ? "video" : "prompt",
+          title: title || titleFrom(prompt, isMusicLink ? "Neuer Song" : "Neuer Prompt"),
+        });
+      } else if (files.length === 2 && audioFiles.length === 1 && imageFiles.length === 1) {
+        // Song + Bild → ein Song mit Cover
+        setStatus("Song wird hochgeladen …");
+        await createItem(supabase, {
+          ...common,
+          type: "music",
+          title: title || stemOf(audioFiles[0]),
+          file: audioFiles[0],
+          thumb: imageFiles[0],
         });
       } else {
         for (const [index, file] of files.entries()) {
           setStatus(`Lade hoch ${index + 1}/${files.length} …`);
-          const stem = file.name.replace(/\.[^.]+$/, "");
+          const stem = stemOf(file);
+          const type = typeForFile(file);
           await createItem(supabase, {
             ...common,
-            type: typeForFile(file),
+            type,
             title:
               files.length === 1
-                ? title || titleFrom(prompt, stem)
-                : `${title || titleFrom(prompt, stem)}${title || prompt ? ` (${index + 1})` : ""}`,
+                ? title || (type === "music" ? stem : titleFrom(prompt, stem))
+                : `${title || (type === "music" ? stem : titleFrom(prompt, stem))}${title ? ` (${index + 1})` : ""}`,
             file,
           });
         }
@@ -130,7 +146,7 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
           type="button"
           onClick={onClose}
           disabled={Boolean(status)}
-          className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full border border-line bg-white/5 text-muted hover:text-text"
+          className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full border border-line bg-hover text-muted hover:text-text"
           aria-label="Schließen"
         >
           <X className="h-4 w-4" />
@@ -153,11 +169,12 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
             dragging ? "border-cyan-300 bg-cyan-400/10" : "border-cyan-300/40 hover:border-violet-300/60"
           }`}
         >
-          <Upload className="h-8 w-8 text-cyan-300 drop-shadow-[0_0_10px_rgb(56_189_248)]" />
-          <p className="text-lg font-medium">Videos & Fotos hierher ziehen</p>
+          <Upload className="h-8 w-8 text-accent drop-shadow-[0_0_10px_rgb(56_189_248)]" />
+          <p className="text-lg font-medium">Videos, Fotos & Musik hierher ziehen</p>
           <p className="text-sm text-muted">
-            oder <span className="text-cyan-300">Datei auswählen</span> · max. 50 MB pro Datei
+            oder <span className="text-accent">Datei auswählen</span> · max. 50 MB pro Datei
           </p>
+          <p className="text-xs text-muted">Tipp: Song (MP3) + Bild zusammen ablegen → das Bild wird das Cover.</p>
           <input
             ref={inputRef}
             type="file"

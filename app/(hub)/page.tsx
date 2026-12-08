@@ -44,7 +44,7 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
           <ItemGrid items={result.items} isAdmin={isAdmin} />
         ) : (
           <div className="glass flex flex-col items-center gap-3 rounded-[24px] px-6 py-16 text-center">
-            <Sparkles className="h-8 w-8 text-cyan-300" />
+            <Sparkles className="h-8 w-8 text-accent" />
             <p className="text-lg font-semibold">{q || tag || type ? "Nichts gefunden" : "Noch keine Einträge"}</p>
             <p className="max-w-sm text-sm text-muted">
               {isAdmin

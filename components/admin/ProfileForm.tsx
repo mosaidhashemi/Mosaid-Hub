@@ -189,7 +189,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
 
       {message && (
         <p
-          className={`rounded-lg border p-3 text-sm ${message.kind === "error" ? "border-danger/40 text-danger" : "border-emerald-500/40 text-emerald-400"}`}
+          className={`rounded-lg border p-3 text-sm ${message.kind === "error" ? "border-danger/40 text-danger" : "border-success/40 text-success"}`}
         >
           {message.text}
         </p>

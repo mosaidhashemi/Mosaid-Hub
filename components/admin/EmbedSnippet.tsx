@@ -17,7 +17,7 @@ export function EmbedSnippet({
   const [type, setType] = useState("");
   const [tag, setTag] = useState("");
   const [limit, setLimit] = useState("12");
-  const [theme, setTheme] = useState("dark");
+  const [theme, setTheme] = useState("auto");
   const [featured, setFeatured] = useState(false);
 
   const attrs = [
@@ -26,7 +26,7 @@ export function EmbedSnippet({
     tag && `data-tag="${tag}"`,
     limit && `data-limit="${limit}"`,
     featured && `data-featured="1"`,
-    theme !== "dark" && `data-theme="${theme}"`,
+    theme !== "auto" && `data-theme="${theme}"`,
   ].filter(Boolean);
   const snippet = `<script src="${origin}/embed.js" ${attrs.join(" ")}></script>`;
 
@@ -38,7 +38,7 @@ export function EmbedSnippet({
   query.set("limit", limit || "12");
   const apiUrl = `${origin}/api/v1/items?${query.toString()}`;
   const previewQuery = new URLSearchParams(query);
-  if (theme !== "dark") previewQuery.set("theme", theme);
+  if (theme !== "auto") previewQuery.set("theme", theme);
 
   return (
     <div className="flex flex-col gap-6">
@@ -90,13 +90,14 @@ export function EmbedSnippet({
         <label className="flex flex-col gap-1 text-sm">
           Farbschema
           <select value={theme} onChange={(e) => setTheme(e.target.value)} className="input">
-            <option value="dark">Dunkel</option>
+            <option value="auto">Automatisch</option>
             <option value="light">Hell</option>
+            <option value="dark">Dunkel</option>
           </select>
         </label>
         <label className="flex items-end gap-2 pb-3 text-sm">
           <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
-          Nur Highlights
+          Nur Favoriten
         </label>
       </div>
 

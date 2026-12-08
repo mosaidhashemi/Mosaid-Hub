@@ -28,7 +28,24 @@ export function typeForFile(file: File | null | undefined): ItemType {
   if (!file) return "prompt";
   if (file.type.startsWith("image/")) return "image";
   if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac|ogg|flac|opus)$/i.test(file.name)) return "music";
   return "data";
+}
+
+/** MIME-Typ einer Datei – manche Browser liefern für Audio keinen, dann aus der Endung ableiten. */
+export function mimeFor(file: File): string {
+  if (file.type) return file.type;
+  const ext = file.name.split(".").pop()?.toLowerCase();
+  const byExt: Record<string, string> = {
+    mp3: "audio/mpeg",
+    wav: "audio/wav",
+    m4a: "audio/mp4",
+    aac: "audio/aac",
+    ogg: "audio/ogg",
+    flac: "audio/flac",
+    opus: "audio/opus",
+  };
+  return (ext && byExt[ext]) || "application/octet-stream";
 }
 
 export function titleFrom(text: string, fallback = "Neuer Eintrag") {
@@ -44,7 +61,7 @@ export async function uploadItemFile(supabase: SupabaseClient, itemId: string, f
   const path = `items/${itemId}/${prefix}${Date.now()}-${safeFileName(file.name)}`;
   const { error } = await supabase.storage
     .from(MEDIA_BUCKET)
-    .upload(path, file, { contentType: file.type || undefined, upsert: false });
+    .upload(path, file, { contentType: mimeFor(file), upsert: false });
   if (error) throw new Error(`Upload fehlgeschlagen: ${error.message}`);
   return path;
 }
@@ -59,6 +76,7 @@ export type NewItemInput = {
   model?: string | null;
   params?: Record<string, unknown>;
   data?: unknown;
+  lyrics?: string | null;
   external_url?: string | null;
   tags?: string[];
   is_public?: boolean;
@@ -85,13 +103,14 @@ export async function createItem(supabase: SupabaseClient, input: NewItemInput) 
     model: input.model?.trim() || null,
     params: input.params ?? {},
     data: input.data ?? null,
+    lyrics: input.lyrics?.trim() || null,
     external_url: input.external_url?.trim() || null,
     tags: input.tags ?? [],
     is_public: Boolean(input.is_public),
     is_featured: Boolean(input.is_featured),
     parent_id: input.parent_id ?? null,
     file_path: filePath,
-    file_mime: input.file ? input.file.type || "application/octet-stream" : null,
+    file_mime: input.file ? mimeFor(input.file) : null,
     thumb_path: thumbPath,
   };
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MEDIA_BUCKET } from "@/lib/env";
+import { isUrlPath } from "@/lib/media";
 import { createClient } from "@/lib/supabase/client";
 import type { Item } from "@/lib/types";
 
@@ -29,7 +30,8 @@ export function AdminItemActions({ item }: { item: Item }) {
       alert(`Fehler: ${error.message}`);
       return;
     }
-    const paths = [item.file_path, item.thumb_path].filter((p): p is string => Boolean(p));
+    // Nur Dateien im Speicher löschen – keine Links auf Website-Dateien (z. B. /musik/…)
+    const paths = [item.file_path, item.thumb_path].filter((p): p is string => Boolean(p) && !isUrlPath(p));
     if (paths.length) await supabase.storage.from(MEDIA_BUCKET).remove(paths);
     router.refresh();
   }

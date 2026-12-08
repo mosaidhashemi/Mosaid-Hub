@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { Play } from "lucide-react";
+import { Music, Play } from "lucide-react";
 import { Thumb } from "@/components/hub/Thumb";
 import { isImageMime, isVideoMime, itemFileUrl, itemThumbUrl, videoThumbnail, videoThumbnailHd } from "@/lib/media";
 import type { Item } from "@/lib/types";
@@ -43,6 +43,28 @@ export function ItemPreview({ item, className = "", big = false }: { item: Item;
       </div>
     );
   }
+  if (item.type === "music") {
+    // Song ohne Cover: Verlauf mit Noten-Symbol und stilisierter Wellenform
+    // Mitte bleibt frei für die Abspiel-Taste
+    return (
+      <div className={`card-text relative h-full w-full overflow-hidden ${className}`}>
+        <Music
+          className={`absolute -right-4 -top-2 ${big ? "h-56 w-56" : "h-32 w-32"} text-accent opacity-[0.12]`}
+          strokeWidth={1.4}
+          aria-hidden
+        />
+        <span className="absolute inset-x-5 bottom-4 flex h-1/4 items-end justify-between gap-[3px] opacity-60" aria-hidden>
+          {[40, 70, 55, 90, 65, 35, 80, 50, 95, 60, 30, 75, 45, 85, 55, 70, 40, 90, 60, 35, 75, 50, 85, 45].map((h, i) => (
+            <span
+              key={i}
+              className="w-[3px] rounded-full bg-gradient-to-t from-cyan-400 to-violet-400"
+              style={{ height: `${h}%` }}
+            />
+          ))}
+        </span>
+      </div>
+    );
+  }
   const text =
     item.type === "data" && item.data
       ? typeof item.data === "string"
@@ -51,9 +73,9 @@ export function ItemPreview({ item, className = "", big = false }: { item: Item;
       : item.prompt || item.description || item.title;
   return (
     <div
-      className={`relative flex h-full w-full flex-col overflow-hidden bg-[radial-gradient(110%_90%_at_0%_0%,rgb(56_189_248/0.28),transparent_55%),radial-gradient(110%_100%_at_100%_100%,rgb(167_139_250/0.36),transparent_55%),linear-gradient(160deg,#0e1730,#151030)] ${big ? "p-10" : "px-5 pb-5 pt-12"} ${className}`}
+      className={`card-text relative flex h-full w-full flex-col overflow-hidden ${big ? "p-10" : "px-5 pb-5 pt-12"} ${className}`}
     >
-      <span className={`pointer-events-none absolute font-serif leading-none text-cyan-200/15 ${big ? "right-8 top-2 text-[160px]" : "right-4 top-1 text-7xl"}`}>
+      <span className={`pointer-events-none absolute font-serif leading-none text-accent/15 ${big ? "right-8 top-2 text-[160px]" : "right-4 top-1 text-7xl"}`}>
         “
       </span>
       <p
@@ -63,7 +85,7 @@ export function ItemPreview({ item, className = "", big = false }: { item: Item;
       >
         {text}
       </p>
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#120f2a]/80 to-transparent" />
+      <span className="card-text-fade pointer-events-none absolute inset-x-0 bottom-0 h-10" />
     </div>
   );
 }

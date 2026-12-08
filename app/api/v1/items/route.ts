@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const rawType = params.get("type");
   if (rawType && !isItemType(rawType)) {
-    return json({ error: "type muss prompt, image, video oder data sein." }, { status: 400 });
+    return json({ error: "type muss prompt, image, video, music oder data sein." }, { status: 400 });
   }
   const type = rawType && isItemType(rawType) ? rawType : undefined;
 
@@ -72,9 +72,12 @@ type CreateBody = {
   model?: string;
   params?: Record<string, unknown>;
   data?: unknown;
+  lyrics?: string;
   tags?: string[] | string;
   external_url?: string;
   file_url?: string;
+  /** Optionales Cover-/Vorschaubild als Link (https://…) */
+  cover_url?: string;
   is_public?: boolean;
   is_featured?: boolean;
   parent_id?: string;
@@ -96,7 +99,10 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isItemType(body.type)) {
-    return json({ error: "type muss prompt, image, video oder data sein." }, { status: 400 });
+    return json({ error: "type muss prompt, image, video, music oder data sein." }, { status: 400 });
+  }
+  if (body.cover_url && !/^https:\/\//.test(body.cover_url)) {
+    return json({ error: "cover_url muss mit https:// beginnen." }, { status: 400 });
   }
   const title = body.title?.trim();
   if (!title) return json({ error: "title fehlt." }, { status: 400 });
@@ -148,11 +154,13 @@ export async function POST(request: NextRequest) {
     model: body.model ?? null,
     params: body.params && typeof body.params === "object" ? body.params : {},
     data: body.data ?? null,
+    lyrics: body.lyrics ?? null,
     tags: Array.isArray(body.tags) ? parseTags(body.tags.join(",")) : parseTags(body.tags ?? ""),
     parent_id: typeof body.parent_id === "string" ? body.parent_id : null,
     external_url: body.external_url ?? null,
     file_path: filePath,
     file_mime: fileMime,
+    thumb_path: body.cover_url ?? null,
     is_public: Boolean(body.is_public),
     is_featured: Boolean(body.is_featured),
   };

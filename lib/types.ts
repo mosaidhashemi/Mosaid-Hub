@@ -1,10 +1,11 @@
-export const ITEM_TYPES = ["prompt", "image", "video", "data"] as const;
+export const ITEM_TYPES = ["prompt", "image", "video", "music", "data"] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 export const TYPE_LABELS: Record<ItemType, { singular: string; plural: string }> = {
   prompt: { singular: "Prompt", plural: "Prompts" },
   image: { singular: "Bild", plural: "Bilder" },
   video: { singular: "Video", plural: "Videos" },
+  music: { singular: "Song", plural: "Musik" },
   data: { singular: "Daten", plural: "Daten" },
 };
 
@@ -23,6 +24,7 @@ export type Item = {
   model: string | null;
   params: Record<string, unknown>;
   data: unknown;
+  lyrics: string | null;
   file_path: string | null;
   file_mime: string | null;
   thumb_path: string | null;
@@ -36,7 +38,7 @@ export type Item = {
 };
 
 export const ITEM_COLUMNS =
-  "id,type,title,slug,description,prompt,negative_prompt,model,params,data,file_path,file_mime,thumb_path,external_url,tags,is_public,is_featured,parent_id,created_at,updated_at";
+  "id,type,title,slug,description,prompt,negative_prompt,model,params,data,lyrics,file_path,file_mime,thumb_path,external_url,tags,is_public,is_featured,parent_id,created_at,updated_at";
 
 export type Collection = {
   id: string;

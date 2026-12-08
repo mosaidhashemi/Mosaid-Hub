@@ -13,8 +13,8 @@ export function CollectionCard({ collection, isAdmin }: { collection: Collection
     <article className="glass glow-hover group flex flex-col gap-4 rounded-[24px] p-4">
       <Link href={href} className="relative block h-48">
         {/* Ordner-Lasche */}
-        <span className="absolute left-3 top-0 h-6 w-24 rounded-t-xl border border-b-0 border-line bg-white/[0.06]" />
-        <span className="absolute inset-x-0 bottom-0 top-4 rounded-[18px] border border-line bg-white/[0.04]" />
+        <span className="absolute left-3 top-0 h-6 w-24 rounded-t-xl border border-b-0 border-line bg-hover" />
+        <span className="absolute inset-x-0 bottom-0 top-4 rounded-[18px] border border-line bg-hover" />
         {previews.length === 0 ? (
           <span className="absolute inset-x-6 bottom-4 top-9 grid place-items-center rounded-2xl border border-dashed border-line text-muted">
             <Folder className="h-8 w-8" />
@@ -49,7 +49,7 @@ export function CollectionCard({ collection, isAdmin }: { collection: Collection
       <div className="flex items-start justify-between gap-3 px-1">
         <div className="min-w-0">
           <h3 className="truncate text-lg font-semibold">
-            <Link href={href} className="hover:text-cyan-200">
+            <Link href={href} className="hover:text-accent">
               {collection.name}
             </Link>
           </h3>

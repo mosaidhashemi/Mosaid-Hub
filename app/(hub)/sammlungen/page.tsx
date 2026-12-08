@@ -28,7 +28,7 @@ export default async function CollectionsPage() {
         </div>
       ) : (
         <div className="glass flex flex-col items-center gap-3 rounded-[24px] px-6 py-16 text-center">
-          <FolderOpen className="h-8 w-8 text-cyan-300" />
+          <FolderOpen className="h-8 w-8 text-accent" />
           <p className="text-muted">
             {isAdmin
               ? "Noch keine Sammlungen. Leg z. B. „Kampagne 2026“ oder „Social Media Assets“ an."

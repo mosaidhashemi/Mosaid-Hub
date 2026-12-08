@@ -3,25 +3,31 @@ import Link from "next/link";
 import { CopyButton } from "@/components/CopyButton";
 import { FavoriteButton } from "@/components/hub/FavoriteButton";
 import { ItemPreview } from "@/components/ItemPreview";
+import { PlayButton } from "@/components/music/PlayButton";
 import { TypeBadge } from "@/components/TypeBadge";
+import { toTracks, type Track } from "@/lib/music";
 import type { Item } from "@/lib/types";
 
 export function ItemCard({
   item,
   isAdmin = false,
   newTab = false,
+  tracks = [],
 }: {
   item: Item;
   isAdmin?: boolean;
   newTab?: boolean;
+  /** Warteschlange aller Songs der Ansicht (für die Abspiel-Taste) */
+  tracks?: Track[];
 }) {
   const href = `/eintrag/${item.slug}`;
   const linkProps = newTab ? { target: "_blank", rel: "noopener" } : {};
   const caption = item.description || item.prompt;
+  const trackIndex = tracks.findIndex((t) => t.id === item.id);
 
   return (
     <article className="glass glow-hover group relative flex flex-col rounded-[22px] p-2">
-      <Link href={href} {...linkProps} className="relative block aspect-[16/10] overflow-hidden rounded-[16px] bg-black/30">
+      <Link href={href} {...linkProps} className="relative block aspect-[16/10] overflow-hidden rounded-[16px] bg-sunken">
         <ItemPreview item={item} className="transition duration-500 group-hover:scale-[1.03]" />
         <span className="absolute left-3 top-3 flex gap-1.5">
           <TypeBadge type={item.type} overlay />
@@ -35,6 +41,14 @@ export function ItemCard({
           <Star className="absolute right-3 top-3 h-4 w-4 fill-amber-300 text-amber-300 drop-shadow" />
         )}
       </Link>
+      {trackIndex >= 0 && (
+        // Außerhalb des Links, damit ein Klick abspielt statt die Seite zu öffnen
+        <span className="pointer-events-none absolute inset-x-2 top-2 z-10 grid aspect-[16/10] place-items-center">
+          <span className="pointer-events-auto">
+            <PlayButton tracks={tracks} index={trackIndex} />
+          </span>
+        </span>
+      )}
       {isAdmin && (
         <span className="absolute right-5 top-5 z-10">
           <FavoriteButton
@@ -48,7 +62,7 @@ export function ItemCard({
       <div className="flex flex-1 flex-col gap-3 px-2.5 pb-2 pt-3">
         <div className="min-w-0">
           <h3 className="truncate text-[15px] font-semibold">
-            <Link href={href} {...linkProps} className="hover:text-cyan-200">
+            <Link href={href} {...linkProps} className="hover:text-accent">
               {item.title}
             </Link>
           </h3>
@@ -76,10 +90,12 @@ export function ItemCard({
 }
 
 export function ItemGrid({ items, isAdmin = false, newTab = false }: { items: Item[]; isAdmin?: boolean; newTab?: boolean }) {
+  // Alle abspielbaren Songs dieser Ansicht bilden die Warteschlange
+  const tracks = toTracks(items);
   return (
     <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
       {items.map((item) => (
-        <ItemCard key={item.id} item={item} isAdmin={isAdmin} newTab={newTab} />
+        <ItemCard key={item.id} item={item} isAdmin={isAdmin} newTab={newTab} tracks={tracks} />
       ))}
     </div>
   );

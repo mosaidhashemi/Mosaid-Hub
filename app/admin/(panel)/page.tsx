@@ -83,7 +83,7 @@ export default async function AdminItemsPage({ searchParams }: { searchParams: P
                 <div className="flex flex-wrap items-center gap-2">
                   <TypeBadge type={item.type} />
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${item.is_public ? "bg-emerald-500/15 text-emerald-400" : "bg-surface-2 text-muted"}`}
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${item.is_public ? "bg-success/15 text-success" : "bg-surface-2 text-muted"}`}
                   >
                     {item.is_public ? "Öffentlich" : "Privat"}
                   </span>

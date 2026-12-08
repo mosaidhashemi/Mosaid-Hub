@@ -198,7 +198,7 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
             <h2 className="text-lg font-semibold">Vorschau</h2>
             {parent && <span className="truncate text-xs text-muted">Variation von „{parent.title}“</span>}
           </div>
-          <div className="relative aspect-video overflow-hidden rounded-[18px] border border-line bg-black/40">
+          <div className="relative aspect-video overflow-hidden rounded-[18px] border border-line bg-sunken">
             {preview ? (
               previewIsVideo ? (
                 <video src={preview} controls playsInline className="h-full w-full object-cover" />
@@ -241,7 +241,7 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
               className="input font-mono text-sm text-text"
             />
           </label>
-          <div className="rounded-2xl border border-line bg-black/25 p-4">
+          <div className="rounded-2xl border border-line bg-sunken p-4">
             <p className="mb-1 text-xs uppercase tracking-wide text-muted">Fertiger Prompt</p>
             <p className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed">
               {finalPrompt || <span className="text-muted">…</span>}
@@ -311,7 +311,7 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
                   key={s.key}
                   type="button"
                   onClick={() => setStyle(active ? "" : s.key)}
-                  className={`glass flex flex-col items-center gap-2 rounded-2xl p-3 text-sm transition ${active ? "glow-violet" : "hover:border-white/20"}`}
+                  className={`glass flex flex-col items-center gap-2 rounded-2xl p-3 text-sm transition ${active ? "glow-violet" : "hover:border-accent/40"}`}
                 >
                   <span className={`grid h-12 w-full place-items-center rounded-xl bg-gradient-to-br ${s.bg}`}>
                     <Icon className="h-6 w-6 text-white" />

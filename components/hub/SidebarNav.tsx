@@ -5,6 +5,7 @@ import {
   FolderOpen,
   LayoutGrid,
   ListChecks,
+  Music,
   Settings,
   Sparkles,
   Star,
@@ -16,8 +17,9 @@ import { usePathname, useSearchParams } from "next/navigation";
 type NavItem = { href: string; label: string; icon: React.ElementType; match: (path: string, type: string | null) => boolean };
 
 const PUBLIC_NAV: NavItem[] = [
-  { href: "/", label: "Galerie", icon: LayoutGrid, match: (p, t) => p === "/" && t !== "prompt" },
+  { href: "/", label: "Galerie", icon: LayoutGrid, match: (p, t) => p === "/" && t !== "prompt" && t !== "music" },
   { href: "/?type=prompt", label: "Prompts", icon: Sparkles, match: (p, t) => p === "/" && t === "prompt" },
+  { href: "/?type=music", label: "Musik", icon: Music, match: (p, t) => p === "/" && t === "music" },
   { href: "/sammlungen", label: "Sammlungen", icon: FolderOpen, match: (p) => p.startsWith("/sammlungen") },
   { href: "/favoriten", label: "Favoriten", icon: Star, match: (p) => p.startsWith("/favoriten") },
 ];
@@ -42,13 +44,13 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       className={`group relative flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] transition ${
         active
           ? "glass text-text glow-cyan"
-          : "text-muted hover:bg-white/[0.04] hover:text-text"
+          : "text-muted hover:bg-hover hover:text-text"
       }`}
     >
       {active && (
         <span className="absolute -left-[13px] top-1/2 h-7 w-1 -translate-y-1/2 rounded-full bg-gradient-to-b from-cyan-300 to-violet-400 shadow-[0_0_12px_rgb(56_189_248)]" />
       )}
-      <Icon className={`h-[18px] w-[18px] ${active ? "text-cyan-300" : ""}`} strokeWidth={1.8} />
+      <Icon className={`h-[18px] w-[18px] ${active ? "text-accent" : ""}`} strokeWidth={1.8} />
       {item.label}
     </Link>
   );

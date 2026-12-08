@@ -10,12 +10,14 @@ export const metadata: Metadata = { title: "Einbettung", robots: { index: false 
 
 /**
  * Einbettbare Ansicht für andere Websites.
- * /embed?type=image&tag=marketing&collection=…&q=…&limit=12&featured=1&theme=light&id=…
+ * /embed?type=image&tag=marketing&collection=…&q=…&limit=12&featured=1&theme=auto|light|dark&id=…
+ * theme=auto (Standard) folgt der Hell/Dunkel-Einstellung des Besuchers.
  */
 export default async function EmbedPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const sp = await searchParams;
   const rawType = first(sp.type);
-  const theme = first(sp.theme) === "light" ? "theme-light" : "";
+  const themeParam = first(sp.theme);
+  const theme = themeParam === "light" ? "theme-light" : themeParam === "dark" ? "theme-dark" : "";
   const frameId = first(sp.id) ?? "";
 
   const supabase = createPublicClient();
