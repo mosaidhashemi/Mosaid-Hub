@@ -64,11 +64,14 @@ export default async function DatenschutzPage() {
       title: "Hosting und Server-Protokolle (Vercel)",
       body: (
         <p>
-          Die Website wird bei Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA gehostet; die Server laufen in
-          Frankfurt am Main. Beim Aufruf verarbeitet Vercel technisch notwendige Daten, z. B. IP-Adresse, Datum und
+          Die Website wird bei Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA gehostet. Die Server-Funktionen
+          laufen in Frankfurt am Main; Seitenaufrufe werden über das Netzwerk von Vercel an einem Standort möglichst nah am
+          Besucher ausgeliefert. Beim Aufruf verarbeitet Vercel technisch notwendige Daten, z. B. IP-Adresse, Datum und
           Uhrzeit, aufgerufene Seite, Browser und Betriebssystem. Das dient der sicheren und stabilen Auslieferung
-          (Art. 6 Abs. 1 lit. f DSGVO). Vercel ist nach dem EU-US Data Privacy Framework zertifiziert; zusätzlich gelten
-          Standardvertragsklauseln.
+          (Art. 6 Abs. 1 lit. f DSGVO). Weil Vercel ein US-Unternehmen ist, kann ein Zugriff aus den USA nicht
+          ausgeschlossen werden. Vercel ist nach dem EU-US Data Privacy Framework zertifiziert (Angemessenheitsbeschluss
+          der EU-Kommission, Art. 45 DSGVO); zusätzlich sieht Vercels Auftragsverarbeitungsvertrag
+          Standardvertragsklauseln vor (Art. 46 Abs. 2 lit. c DSGVO).
         </p>
       ),
     },
@@ -79,7 +82,9 @@ export default async function DatenschutzPage() {
           Inhalte und Dateien liegen bei Supabase Inc. (970 Toa Payoh North #07-04, Singapur) auf Servern in Frankfurt am
           Main. Als Besucher legst du dort keine Daten an. {isPrivate ? "Anmelden kann sich nur der Betreiber;" : "Nur wer sich anmeldet, wird mit E-Mail-Adresse und verschlüsseltem Passwort gespeichert;"} für
           die Anmeldung werden technisch notwendige Cookies gesetzt (§ 25 Abs. 2 Nr. 2 TDDDG). Rechtsgrundlage ist Art. 6
-          Abs. 1 lit. f DSGVO. Für Übermittlungen außerhalb der EU gelten Standardvertragsklauseln.
+          Abs. 1 lit. f DSGVO. Die Daten liegen in der EU (Frankfurt); soweit Supabase im Einzelfall Daten außerhalb der
+          EU verarbeitet (z. B. Support aus Singapur oder den USA), geschieht das auf Grundlage von
+          Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO).
         </p>
       ),
     },
