@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   description: BRAND.description,
   openGraph: { type: "website", siteName: BRAND.full, locale: "de_DE" },
   twitter: { card: "summary_large_image" },
-  alternates: { types: { "application/rss+xml": [{ url: "/feed.xml", title: BRAND.full }] } },
   // iPhone/iPad: „Zum Home-Bildschirm“ öffnet den Hub als Vollbild-App
   appleWebApp: { capable: true, title: BRAND.full, statusBarStyle: "black" },
   formatDetection: { telephone: false },

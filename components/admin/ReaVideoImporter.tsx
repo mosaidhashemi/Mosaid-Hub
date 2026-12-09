@@ -1,10 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { Clapperboard, Upload } from "lucide-react";
+import { Clapperboard, Film, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createItem, MODEL_SUGGESTIONS } from "@/lib/client-items";
+import { createItem, MAX_UPLOAD_BYTES, MODEL_SUGGESTIONS } from "@/lib/client-items";
+import { videoEmbedUrl } from "@/lib/media";
+import { useObjectUrl } from "@/lib/use-object-url";
 import { formatTimecode, packFile, parseReaPack, type ReaPack, type ReaShot } from "@/lib/reavideo";
 import { createClient } from "@/lib/supabase/client";
 import { randomSuffix, slugify } from "@/lib/utils";
@@ -79,11 +81,34 @@ export function ReaVideoImporter() {
   const [aiGenerated, setAiGenerated] = useState(false);
   const [model, setModel] = useState("");
   const [dragging, setDragging] = useState(false);
+  // Originalvideo (mit Ton) – als Datei bis 50 MB oder als YouTube-/Vimeo-Link
+  const [video, setVideo] = useState<File | null>(null);
+  const [videoLink, setVideoLink] = useState("");
+  const videoUrl = useObjectUrl(video);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ count: number; collectionSlug: string | null; overviewSlug: string | null } | null>(null);
   const frameUrls = useFrameUrls(pack);
   const busy = status !== null;
+
+  function pickVideo(file: File | undefined) {
+    if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(`„${file.name}“ ist größer als 50 MB. Lade das Video bei YouTube hoch (auch „nicht gelistet“ geht) und füge unten den Link ein.`);
+      return;
+    }
+    setError(null);
+    setVideo(file);
+  }
+
+  /** ZIP-Paket und optional das Originalvideo (auch zusammen abgelegt). */
+  async function loadFiles(list: FileList | File[] | null) {
+    const files = Array.from(list ?? []);
+    const videoFile = files.find((f) => f.type.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(f.name));
+    if (videoFile) pickVideo(videoFile);
+    const zip = files.find((f) => /\.zip$/i.test(f.name) || f.type.includes("zip"));
+    if (zip) await load(zip);
+  }
 
   async function load(file: File | undefined) {
     if (!file) return;
@@ -129,25 +154,38 @@ export function ReaVideoImporter() {
       const collectionIds = collectionId ? [collectionId] : [];
 
       let overview: { id: string; slug: string } | null = null;
-      if (withOverview && pack.storyboard) {
-        setStatus("Lade Storyboard hoch …");
+      const link = videoEmbedUrl(videoLink.trim()) ? videoLink.trim() : "";
+      const hasVideo = Boolean(video || link);
+      if (withOverview && (pack.storyboard || hasVideo)) {
+        setStatus(video ? "Lade Originalvideo hoch …" : "Lade Storyboard hoch …");
         const briefText = Object.entries(pack.brief)
           .map(([key, value]) => `${key}: ${value}`)
           .join(" · ");
+        const storyboard = packFile(pack, pack.storyboard, `${slugify(name)}-storyboard.jpg`);
         overview = await createItem(supabase, {
-          type: "image",
-          title: `${name} – Storyboard`,
+          type: hasVideo ? "video" : "image",
+          title: hasVideo ? `${name} – Originalvideo` : `${name} – Storyboard`,
           description: `Shot-für-Shot-Analyse von „${pack.sourceName}“: ${pack.shots.length} Shots, ${pack.duration.toFixed(1)} s, ${pack.width}×${pack.height}. Die einzelnen Shots findest du unten bei den Versionen.`,
           prompt: briefText || null,
           model: model || null,
-          params: { Quelle: "Rea Video", Shots: pack.shots.length, Dauer: `${pack.duration.toFixed(1)} s`, Auflösung: `${pack.width}×${pack.height}` },
+          params: {
+            Quelle: "Rea Video",
+            Shots: pack.shots.length,
+            Dauer: `${pack.duration.toFixed(1)} s`,
+            Auflösung: `${pack.width}×${pack.height}`,
+            ...(pack.bpm ? { Tempo: `${pack.bpm} BPM` } : {}),
+          },
           tags: [...tags, "storyboard"],
           is_public: isPublic,
           ai_generated: aiGenerated,
-          file: packFile(pack, pack.storyboard, `${slugify(name)}-storyboard.jpg`),
+          // Mit Video: Video als Datei (oder Link), Storyboard als Vorschaubild
+          file: video ?? (hasVideo ? null : storyboard),
+          thumb: hasVideo ? storyboard : null,
+          external_url: link || null,
           collectionIds,
         });
       }
+      const videoTarget = overview && hasVideo ? `/eintrag/${overview.slug}` : null;
 
       for (const [position, shot] of shots.entries()) {
         setStatus(`Importiere Shot ${position + 1}/${shots.length} …`);
@@ -169,6 +207,8 @@ export function ReaVideoImporter() {
           is_public: isPublic,
           ai_generated: aiGenerated,
           parent_id: overview?.id ?? null,
+          // „Im Originalvideo ansehen“ springt genau an den Anfang dieses Shots
+          external_url: videoTarget ? `${videoTarget}?t=${shot.start.toFixed(2)}` : null,
           file: packFile(pack, shot.firstFrame, `${slugify(name)}-shot-${number}.jpg`),
           collectionIds,
         });
@@ -176,6 +216,8 @@ export function ReaVideoImporter() {
 
       setDone({ count: shots.length + (overview ? 1 : 0), collectionSlug, overviewSlug: overview?.slug ?? null });
       setPack(null);
+      setVideo(null);
+      setVideoLink("");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -195,7 +237,7 @@ export function ReaVideoImporter() {
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            load(e.dataTransfer.files[0]);
+            loadFiles(e.dataTransfer.files);
           }}
           onClick={() => inputRef.current?.click()}
           className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition ${
@@ -205,15 +247,17 @@ export function ReaVideoImporter() {
           <Upload className="h-8 w-8 text-accent" />
           <p className="text-lg font-medium">Rea-Video-Paket hierher ziehen</p>
           <p className="text-sm text-muted">
-            die Datei <code className="font-mono">rea-video-pack-….zip</code> · oder <span className="text-accent">auswählen</span>
+            die Datei <code className="font-mono">rea-video-pack-….zip</code> – gern zusammen mit dem Originalvideo · oder{" "}
+            <span className="text-accent">auswählen</span>
           </p>
           <input
             ref={inputRef}
             type="file"
-            accept=".zip,application/zip"
+            accept=".zip,application/zip,video/*"
+            multiple
             className="hidden"
             onChange={(e) => {
-              load(e.target.files?.[0]);
+              loadFiles(e.target.files);
               e.target.value = "";
             }}
           />
@@ -228,7 +272,7 @@ export function ReaVideoImporter() {
           <div className="flex flex-wrap gap-2">
             {done.overviewSlug && (
               <Link href={`/eintrag/${done.overviewSlug}`} className="btn btn-gradient">
-                Storyboard mit allen Shots ansehen
+                Übersicht mit allen Shots ansehen
               </Link>
             )}
             {done.collectionSlug && (
@@ -270,6 +314,51 @@ export function ReaVideoImporter() {
             </div>
           </section>
 
+          <section className="glass grid gap-4 rounded-[24px] p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-2 text-sm md:col-span-2">
+              <span className="flex items-center gap-2 font-semibold">
+                <Film className="h-4 w-4 text-accent" /> Originalvideo mit Ton (optional, empfohlen)
+              </span>
+              <span className="text-muted">
+                Dann bekommst du eine Übersicht mit abspielbarem Video, und jeder Shot springt mit „Im Originalvideo ansehen“
+                genau an seine Stelle.
+              </span>
+            </div>
+            {videoUrl ? (
+              <div className="flex flex-col gap-2 md:col-span-2">
+                <video src={videoUrl} controls playsInline className="max-h-72 w-full rounded-xl bg-black" />
+                <div className="flex items-center gap-2 text-xs text-muted">
+                  {video?.name} · {(video?.size ?? 0) < 1024 * 1024 ? `${Math.ceil((video?.size ?? 0) / 1024)} KB` : `${((video?.size ?? 0) / 1024 / 1024).toFixed(1)} MB`}
+                  <button type="button" onClick={() => setVideo(null)} className="btn btn-glass btn-sm">
+                    entfernen
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <label className="flex flex-col gap-1 text-sm">
+                  Videodatei (MP4/WebM, bis 50 MB)
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) => pickVideo(e.target.files?.[0])}
+                    className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-text"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  …oder Link (YouTube/Vimeo)
+                  <input
+                    type="url"
+                    value={videoLink}
+                    onChange={(e) => setVideoLink(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=…"
+                    className="input"
+                  />
+                </label>
+              </>
+            )}
+          </section>
+
           <section className="grid gap-4 md:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm">
               Titel (wird vor jeden Shot gesetzt)
@@ -309,10 +398,10 @@ export function ReaVideoImporter() {
                 <input
                   type="checkbox"
                   checked={withOverview}
-                  disabled={!pack.storyboard}
+                  disabled={!pack.storyboard && !video && !videoLink}
                   onChange={(e) => setWithOverview(e.target.checked)}
                 />
-                Storyboard als Übersicht (Shots erscheinen als Versionen)
+                Übersicht mit Video/Storyboard (Shots erscheinen als Versionen)
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
@@ -387,7 +476,16 @@ export function ReaVideoImporter() {
             <button type="button" onClick={runImport} disabled={busy || selected.length === 0} className="btn btn-gradient">
               {status ?? `${selected.length} Shots importieren`}
             </button>
-            <button type="button" onClick={() => setPack(null)} disabled={busy} className="btn btn-glass">
+            <button
+              type="button"
+              onClick={() => {
+                setPack(null);
+                setVideo(null);
+                setVideoLink("");
+              }}
+              disabled={busy}
+              className="btn btn-glass"
+            >
               Abbrechen
             </button>
           </div>

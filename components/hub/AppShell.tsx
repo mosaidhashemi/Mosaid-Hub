@@ -101,9 +101,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
             <Link href="/ki-hinweis" className="hover:text-text">
               KI-Hinweis
             </Link>
-            <a href="/feed.xml" className="hover:text-text">
-              RSS
-            </a>
           </nav>
         </footer>
       </div>

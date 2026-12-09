@@ -37,7 +37,7 @@ export default async function EmbedPage({ searchParams }: { searchParams: Promis
   return (
     <div className={`${theme} min-h-screen p-3 text-text`} style={{ background: "var(--page-bg)" }}>
       {items.length > 0 ? (
-        <ItemGrid items={items} newTab />
+        <ItemGrid items={items} newTab publicView />
       ) : (
         <p className="p-6 text-center text-sm text-muted">Keine Einträge gefunden.</p>
       )}

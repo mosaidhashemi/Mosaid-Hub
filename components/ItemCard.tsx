@@ -7,23 +7,43 @@ import { ItemPreview } from "@/components/ItemPreview";
 import { PlayButton } from "@/components/music/PlayButton";
 import { TypeBadge } from "@/components/TypeBadge";
 import { parseGitHubUrl, skillsAddCommand } from "@/lib/github";
+import { isImageMime, itemFileUrl } from "@/lib/media";
 import { toTracks, type Track } from "@/lib/music";
 import { splitFrontmatter } from "@/lib/skill";
 import type { Item } from "@/lib/types";
+
+/** Ziel für öffentliche Ansichten (Einbettung): Bild bzw. Link statt der geschützten Detailseite. */
+function mediaHref(item: Item) {
+  const file = itemFileUrl(item);
+  if (file && isImageMime(item.file_mime)) return file;
+  return item.external_url;
+}
+
+function MaybeLink({ href, className, children, ...rest }: { href: string | null; className?: string; children: React.ReactNode; target?: string; rel?: string }) {
+  if (!href) return <span className={className}>{children}</span>;
+  return (
+    <Link href={href} className={className} {...rest}>
+      {children}
+    </Link>
+  );
+}
 
 export function ItemCard({
   item,
   isAdmin = false,
   newTab = false,
   tracks = [],
+  publicView = false,
 }: {
   item: Item;
   isAdmin?: boolean;
   newTab?: boolean;
   /** Warteschlange aller Songs der Ansicht (für die Abspiel-Taste) */
   tracks?: Track[];
+  /** Öffentliche Ansicht (Einbettung): keine Links auf geschützte Seiten */
+  publicView?: boolean;
 }) {
-  const href = `/eintrag/${item.slug}`;
+  const href = publicView ? mediaHref(item) : `/eintrag/${item.slug}`;
   const linkProps = newTab ? { target: "_blank", rel: "noopener" } : {};
   const caption = item.description || item.prompt;
   const trackIndex = tracks.findIndex((t) => t.id === item.id);
@@ -33,7 +53,7 @@ export function ItemCard({
 
   return (
     <article className="glass glow-hover group relative flex flex-col rounded-[22px] p-2">
-      <Link href={href} {...linkProps} className="relative block aspect-[16/10] overflow-hidden rounded-[16px] bg-sunken">
+      <MaybeLink href={href} {...linkProps} className="relative block aspect-[16/10] overflow-hidden rounded-[16px] bg-sunken">
         <ItemPreview item={item} className="transition duration-500 group-hover:scale-[1.03]" />
         <span className="absolute left-3 top-3 flex gap-1.5">
           <TypeBadge type={item.type} overlay />
@@ -47,7 +67,7 @@ export function ItemCard({
         {!isAdmin && item.is_featured && (
           <Star className="absolute right-3 top-3 h-4 w-4 fill-amber-300 text-amber-300 drop-shadow" />
         )}
-      </Link>
+      </MaybeLink>
       {trackIndex >= 0 && (
         // Außerhalb des Links, damit ein Klick abspielt statt die Seite zu öffnen
         <span className="pointer-events-none absolute inset-x-2 top-2 z-10 grid aspect-[16/10] place-items-center">
@@ -69,18 +89,20 @@ export function ItemCard({
       <div className="flex flex-1 flex-col gap-3 px-2.5 pb-2 pt-3">
         <div className="min-w-0">
           <h3 className="truncate text-[15px] font-semibold">
-            <Link href={href} {...linkProps} className="hover:text-accent">
+            <MaybeLink href={href} {...linkProps} className="hover:text-accent">
               {item.title}
-            </Link>
+            </MaybeLink>
           </h3>
           {caption && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">{caption}</p>}
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
           {item.prompt && <CopyButton text={item.prompt} />}
           {install && <CopyButton text={install} label="Install-Befehl" />}
-          <Link href={href} {...linkProps} className="btn btn-glass btn-sm">
-            <Eye className="h-3.5 w-3.5" /> Vorschau
-          </Link>
+          {href && (
+            <Link href={href} {...linkProps} className="btn btn-glass btn-sm">
+              <Eye className="h-3.5 w-3.5" /> Vorschau
+            </Link>
+          )}
           {isAdmin && (
             <>
               <Link href={`/admin/${item.id}`} className="btn btn-glass btn-sm !px-2.5" title="Bearbeiten">
@@ -97,13 +119,23 @@ export function ItemCard({
   );
 }
 
-export function ItemGrid({ items, isAdmin = false, newTab = false }: { items: Item[]; isAdmin?: boolean; newTab?: boolean }) {
+export function ItemGrid({
+  items,
+  isAdmin = false,
+  newTab = false,
+  publicView = false,
+}: {
+  items: Item[];
+  isAdmin?: boolean;
+  newTab?: boolean;
+  publicView?: boolean;
+}) {
   // Alle abspielbaren Songs dieser Ansicht bilden die Warteschlange
   const tracks = toTracks(items);
   return (
     <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
       {items.map((item) => (
-        <ItemCard key={item.id} item={item} isAdmin={isAdmin} newTab={newTab} tracks={tracks} />
+        <ItemCard key={item.id} item={item} isAdmin={isAdmin} newTab={newTab} tracks={tracks} publicView={publicView} />
       ))}
     </div>
   );

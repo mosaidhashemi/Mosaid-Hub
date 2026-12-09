@@ -11,7 +11,18 @@ function fmt(seconds: number) {
 }
 
 /** Videoplayer im Glas-Look mit Verlaufs-Fortschrittsbalken. */
-export function VideoPlayer({ src, poster, compact = false }: { src: string; poster?: string; compact?: boolean }) {
+export function VideoPlayer({
+  src,
+  poster,
+  compact = false,
+  start,
+}: {
+  src: string;
+  poster?: string;
+  compact?: boolean;
+  /** Startzeit in Sekunden (z. B. ein bestimmter Shot) */
+  start?: number;
+}) {
   const wrapper = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -41,7 +52,10 @@ export function VideoPlayer({ src, poster, compact = false }: { src: string; pos
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          setDuration(e.currentTarget.duration);
+          if (start && start > 0 && start < e.currentTarget.duration) e.currentTarget.currentTime = start;
+        }}
         className={`w-full cursor-pointer bg-black ${compact ? "aspect-video object-cover" : "max-h-[72vh]"}`}
       />
       {!playing && (

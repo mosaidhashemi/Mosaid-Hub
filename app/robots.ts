@@ -5,9 +5,9 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
-      // Verwaltung, Schnittstellen und Einbett-Ansicht nicht indexieren
-      disallow: ["/admin", "/api/", "/studio", "/embed", "/auth/", "/go/"],
+      allow: ["/$", "/impressum", "/datenschutz", "/ki-hinweis"],
+      // Alles andere ist nur nach Anmeldung erreichbar
+      disallow: ["/"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

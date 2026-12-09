@@ -602,7 +602,7 @@ export function ItemForm({
         <div className="flex flex-col justify-end gap-2 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-            Öffentlich sichtbar (Website, Einbettung, API)
+            Öffentlich (Startseite, Einbettung in andere Websites, API)
           </label>
           <label className="flex items-center gap-2">
             <input

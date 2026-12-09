@@ -41,7 +41,17 @@ import { getSessionInfo } from "@/lib/supabase/server";
 import { TYPE_LABELS, type Item } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/** Embed-Adresse mit Startzeit (YouTube: start=, Vimeo: #t=). */
+function withStart(embed: string, start?: number) {
+  if (!start) return embed;
+  if (embed.includes("vimeo")) return `${embed}#t=${Math.floor(start)}s`;
+  return `${embed}${embed.includes("?") ? "&" : "?"}start=${Math.floor(start)}`;
+}
 
 const loadItem = cache(async (slug: string) => {
   const { supabase } = await getSessionInfo();
@@ -68,7 +78,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function Media({ item, family }: { item: Item; family: Item[] }) {
+function Media({ item, family, start }: { item: Item; family: Item[]; start?: number }) {
   const file = itemFileUrl(item);
   const embed = videoEmbedUrl(item.external_url);
 
@@ -95,7 +105,7 @@ function Media({ item, family }: { item: Item; family: Item[] }) {
   if (file && isVideoMime(item.file_mime)) {
     return (
       <div className="glass rounded-[24px] p-2">
-        <VideoPlayer src={file} poster={itemThumbUrl(item) ?? undefined} />
+        <VideoPlayer src={file} poster={itemThumbUrl(item) ?? undefined} start={start} />
       </div>
     );
   }
@@ -104,7 +114,7 @@ function Media({ item, family }: { item: Item; family: Item[] }) {
       <div className="glass rounded-[24px] p-2">
         <div className="aspect-video overflow-hidden rounded-[18px] bg-black">
           <VideoEmbedFacade
-            embedUrl={embed}
+            embedUrl={withStart(embed, start)}
             title={item.title}
             thumb={itemThumbUrl(item) ?? videoThumbnailHd(item.external_url)}
             thumbFallback={videoThumbnail(item.external_url) ?? undefined}
@@ -122,8 +132,10 @@ function Media({ item, family }: { item: Item; family: Item[] }) {
   );
 }
 
-export default async function ItemPage({ params }: Props) {
+export default async function ItemPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const t = Number((await searchParams).t);
+  const start = Number.isFinite(t) && t > 0 ? t : undefined;
   const item = await loadItem(slug);
   if (!item) notFound();
 
@@ -175,7 +187,7 @@ export default async function ItemPage({ params }: Props) {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
           <div className="flex min-w-0 flex-col gap-5">
-            <Media item={item} family={family} />
+            <Media item={item} family={family} start={start} />
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <TypeBadge type={item.type} />
@@ -274,11 +286,16 @@ export default async function ItemPage({ params }: Props) {
                     {item.external_url && !directAudio && (
                       <a
                         href={item.external_url}
-                        target="_blank"
+                        target={item.external_url.startsWith("/") ? undefined : "_blank"}
                         rel="noopener"
                         className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base"
                       >
-                        {isMusic && service ? `Auf ${service} anhören` : "Link öffnen"} <ExternalLink className="h-5 w-5" />
+                        {isMusic && service
+                          ? `Auf ${service} anhören`
+                          : item.external_url.startsWith("/eintrag/")
+                            ? "Im Originalvideo ansehen"
+                            : "Link öffnen"}{" "}
+                        <ExternalLink className="h-5 w-5" />
                       </a>
                     )}
                   </div>

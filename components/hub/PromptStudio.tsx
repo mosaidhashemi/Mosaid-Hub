@@ -298,7 +298,7 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-            Öffentlich sichtbar
+            Öffentlich (auf der Startseite zeigen)
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={aiGenerated} onChange={(e) => setAiGenerated(e.target.checked)} />

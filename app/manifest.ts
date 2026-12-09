@@ -26,6 +26,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Prompts", url: "/?type=prompt", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Prompt-Studio", url: "/studio", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Musik", url: "/?type=music", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Video-Analyse importieren", url: "/admin/import", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Verwaltung", url: "/admin", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };

@@ -2,6 +2,18 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
 
+/**
+ * Ohne Anmeldung erreichbar: Startseite, Anmeldung, Rechtliches und technische Dateien.
+ * Alles andere (Bibliothek, Einträge, Sammlungen, Stack, Verwaltung) nur mit E-Mail + Passwort.
+ * APIs prüfen ihren Zugriff selbst (öffentliche Einträge bzw. API-Schlüssel).
+ */
+const PUBLIC_PATHS = ["/", "/impressum", "/datenschutz", "/ki-hinweis", "/admin/login", "/robots.txt", "/sitemap.xml"];
+const PUBLIC_PREFIXES = ["/auth/", "/api/", "/musik/", "/opengraph-image", "/apple-icon"];
+
+function isPublic(pathname: string) {
+  return PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -26,15 +38,14 @@ export async function proxy(request: NextRequest) {
   // Sitzung auffrischen (nicht entfernen – hält den Login aktiv)
   const { data } = await supabase.auth.getClaims();
   const loggedIn = Boolean(data?.claims?.sub);
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
-  const isAdminArea =
-    (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) ||
-    pathname.startsWith("/studio");
-  if (isAdminArea && !loggedIn) {
+  if (!loggedIn && !isPublic(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";
+    // Nach dem Anmelden zurück zur gewünschten Seite
+    url.searchParams.set("weiter", `${pathname}${search}`);
     return NextResponse.redirect(url);
   }
 

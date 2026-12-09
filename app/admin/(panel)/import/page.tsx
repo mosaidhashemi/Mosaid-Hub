@@ -12,6 +12,25 @@ export default function ImportPage() {
           (Kamera, Licht, Farben, Dauer).
         </p>
       </div>
+      <a
+        href="https://reavideo.video/#tool"
+        target="_blank"
+        rel="noopener"
+        className="glass glow-hover flex flex-wrap items-center gap-4 rounded-[24px] p-5"
+      >
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 text-xl font-black text-white">
+          R
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-semibold">Rea Video öffnen</span>
+          <span className="block text-sm text-muted">
+            Video analysieren, Prompts ansehen, „Download pack .zip“ – dann hierher zurück und ablegen.
+          </span>
+        </span>
+        <span className="btn btn-gradient">
+          Jetzt öffnen <ExternalLink className="h-4 w-4" />
+        </span>
+      </a>
       <ol className="glass flex flex-col gap-2 rounded-[24px] p-5 text-sm">
         <li>
           <strong>1.</strong> Auf{" "}
@@ -24,7 +43,8 @@ export default function ImportPage() {
           <strong>2.</strong> Dort auf <em>„Download pack .zip“</em> klicken.
         </li>
         <li>
-          <strong>3.</strong> Die ZIP-Datei hier ablegen, Shots auswählen, importieren.
+          <strong>3.</strong> Die ZIP-Datei hier ablegen – am besten zusammen mit dem Originalvideo (für Bild, Video und
+          Ton). Shots auswählen, importieren.
         </li>
       </ol>
       <ReaVideoImporter />

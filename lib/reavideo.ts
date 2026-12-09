@@ -29,6 +29,8 @@ export type ReaPack = {
   /** Dateien des ZIP-Archivs (Pfad → Inhalt) */
   files: Record<string, Uint8Array>;
   storyboard: string | null;
+  /** Tempo der Tonspur (aus breakdown.json), falls gemessen */
+  bpm: number | null;
 };
 
 export const MAX_PACK_BYTES = 200 * 1024 * 1024;
@@ -116,7 +118,20 @@ export function parseReaPack(zip: Uint8Array): ReaPack {
     }
   }
 
+  // Tonspur-Infos stehen nur in breakdown.json
+  let bpm: number | null = null;
+  const breakdownPath = findFile(files, "breakdown.json");
+  if (breakdownPath) {
+    try {
+      const breakdown = JSON.parse(strFromU8(files[breakdownPath])) as { audio?: { bpm?: unknown } | null };
+      if (typeof breakdown.audio?.bpm === "number" && breakdown.audio.bpm > 0) bpm = Math.round(breakdown.audio.bpm);
+    } catch {
+      // ohne Tonspur-Infos weiter
+    }
+  }
+
   return {
+    bpm,
     version,
     sourceName: str(source.name) ?? "Video",
     duration: num(source.duration),

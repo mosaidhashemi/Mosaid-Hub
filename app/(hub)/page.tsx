@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FilterChips, Pagination } from "@/components/hub/FilterChips";
 import { ActivityPanel, ProfilePanel, StatsPanel } from "@/components/hub/SidePanels";
 import { ItemGrid } from "@/components/ItemCard";
+import { Landing } from "@/components/landing/Landing";
 import { aiAvailable, embedQuery, toVector } from "@/lib/ai";
 import { countByType, getProfile, listItems, listTags, recentActivity, semanticSearch } from "@/lib/items";
 import { buildQuery, first, type RawSearchParams } from "@/lib/search-params";
@@ -21,7 +22,17 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
   // „Nach Bedeutung“: findet auch Einträge, die andere Wörter benutzen
   const wantsSemantic = Boolean(q && first(sp.modus) === "bedeutung" && aiAvailable());
 
-  const { supabase, isAdmin } = await getSessionInfo();
+  const { supabase, isAdmin, userId } = await getSessionInfo();
+
+  // Ohne Anmeldung: nur die Startseite mit Video und ausgewählten (öffentlichen) Bildern
+  if (!userId) {
+    const [profile, publicItems] = await Promise.all([
+      getProfile(supabase),
+      listItems(supabase, { publicOnly: true, limit: 60 }),
+    ]);
+    const ordered = [...publicItems.items].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
+    return <Landing profile={profile} items={ordered.slice(0, 24)} />;
+  }
   const loadItems = async (): Promise<{
     result: Awaited<ReturnType<typeof listItems>>;
     mode: "semantic" | "fallback" | "text";

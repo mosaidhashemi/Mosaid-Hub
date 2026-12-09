@@ -19,7 +19,14 @@ import {
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-type NavItem = { href: string; label: string; icon: React.ElementType; match: (path: string, type: string | null) => boolean };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  match: (path: string, type: string | null) => boolean;
+  /** Externe Seite in neuem Tab */
+  external?: boolean;
+};
 
 const PUBLIC_NAV: NavItem[] = [
   { href: "/", label: "Galerie", icon: LayoutGrid, match: (p, t) => p === "/" && !["prompt", "music", "skill", "repo"].includes(t ?? "") },
@@ -42,6 +49,7 @@ const ADMIN_NAV: NavItem[] = [
   },
   { href: "/admin/repos", label: "Repos importieren", icon: FolderGit2, match: (p) => p.startsWith("/admin/repos") },
   { href: "/admin/import", label: "Video-Analyse import.", icon: Clapperboard, match: (p) => p.startsWith("/admin/import") },
+  { href: "https://reavideo.video/#tool", label: "Rea Video ↗", icon: Clapperboard, match: () => false, external: true },
   { href: "/admin/stack", label: "Stack verwalten", icon: Layers, match: (p) => p.startsWith("/admin/stack") },
   { href: "/admin/mcp", label: "KI & MCP", icon: Bot, match: (p) => p.startsWith("/admin/mcp") },
   { href: "/admin/einbinden", label: "Einbinden", icon: Code2, match: (p) => p.startsWith("/admin/einbinden") },
@@ -53,6 +61,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <Link
       href={item.href}
+      {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
       className={`group relative flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] transition ${
         active
           ? "glass text-text glow-cyan"
@@ -99,7 +108,12 @@ export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
         const Icon = item.icon;
         const active = item.match(pathname, type);
         return (
-          <Link key={item.href} href={item.href} className={`chip ${active ? "chip-active" : ""}`}>
+          <Link
+            key={item.href}
+            href={item.href}
+            {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
+            className={`chip ${active ? "chip-active" : ""}`}
+          >
             <Icon className="h-4 w-4" strokeWidth={1.8} />
             {item.label}
           </Link>
