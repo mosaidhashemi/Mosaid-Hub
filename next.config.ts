@@ -10,7 +10,16 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
-    return [{ source: "/bibliothek", destination: "/", permanent: false }];
+    return [
+      { source: "/bibliothek", destination: "/", permanent: false },
+      {
+        // Alte Vercel-Adresse → eigene Domain (API, MCP und Einbettungen bleiben unter beiden Adressen erreichbar)
+        source: "/:path((?!api/|embed|_next/).*)",
+        has: [{ type: "host", value: "mosaid-hub.vercel.app" }],
+        destination: "https://mosaidhub.com/:path",
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [
