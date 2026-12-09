@@ -2,6 +2,7 @@
 
 import {
   Bot,
+  Clapperboard,
   Code2,
   FolderGit2,
   FolderOpen,
@@ -40,6 +41,7 @@ const ADMIN_NAV: NavItem[] = [
     match: (p) => p === "/admin" || /^\/admin\/[0-9a-f-]{36}$/.test(p) || p === "/admin/neu",
   },
   { href: "/admin/repos", label: "Repos importieren", icon: FolderGit2, match: (p) => p.startsWith("/admin/repos") },
+  { href: "/admin/import", label: "Video-Analyse import.", icon: Clapperboard, match: (p) => p.startsWith("/admin/import") },
   { href: "/admin/stack", label: "Stack verwalten", icon: Layers, match: (p) => p.startsWith("/admin/stack") },
   { href: "/admin/mcp", label: "KI & MCP", icon: Bot, match: (p) => p.startsWith("/admin/mcp") },
   { href: "/admin/einbinden", label: "Einbinden", icon: Code2, match: (p) => p.startsWith("/admin/einbinden") },

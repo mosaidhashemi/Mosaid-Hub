@@ -70,6 +70,7 @@ export const STARTER_TOOLS: Pick<Tool, "slug" | "name" | "category" | "descripti
   { slug: "midjourney", name: "Midjourney", category: "Bild", description: "Bildgenerator mit starkem künstlerischem Stil.", website_url: "https://www.midjourney.com" },
   { slug: "krea", name: "Krea", category: "Bild", description: "Bild- und Videogenerierung, Echtzeit-Editor und Upscaler.", website_url: "https://www.krea.ai" },
   { slug: "kling", name: "Kling", category: "Video", description: "KI-Videogenerator für Text- und Bild-zu-Video.", website_url: "https://klingai.com" },
+  { slug: "rea-video", name: "Rea Video", category: "Video", description: "Zerlegt Videos im Browser Shot für Shot und schreibt Prompts für KI-Video.", website_url: "https://reavideo.video" },
   { slug: "runway", name: "Runway", category: "Video", description: "KI-Video-Werkzeuge für Generierung und Bearbeitung.", website_url: "https://runwayml.com" },
   { slug: "suno", name: "Suno", category: "Musik & Audio", description: "KI-Musikgenerator für komplette Songs.", website_url: "https://suno.com" },
   { slug: "elevenlabs", name: "ElevenLabs", category: "Musik & Audio", description: "KI-Stimmen, Vertonung und Sprachausgabe.", website_url: "https://elevenlabs.io" },
