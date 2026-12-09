@@ -3,21 +3,27 @@ import Link from "next/link";
 import { LegalPage, Section } from "@/components/legal/LegalPage";
 import { getProfile } from "@/lib/items";
 import { addressLines } from "@/lib/legal";
+import { videoEmbedUrl } from "@/lib/media";
 import { getSessionInfo } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Datenschutzerklärung" };
 
 const UPDATED = "Dezember 2026";
 
+type Part = { title: string; body: React.ReactNode; show?: boolean };
+
 export default async function DatenschutzPage() {
   const { supabase } = await getSessionInfo();
   const profile = await getProfile(supabase);
   const legal = profile?.legal ?? {};
   const address = addressLines(legal);
+  const isPrivate = Boolean(legal.private);
+  const youtubeIntro = Boolean(videoEmbedUrl(profile?.intro_video_url)) && !profile?.intro_video_path;
 
-  return (
-    <LegalPage title="Datenschutzerklärung" updated={UPDATED}>
-      <Section title="1. Verantwortlicher">
+  const parts: Part[] = [
+    {
+      title: "Verantwortlicher",
+      body: (
         <address className="not-italic">
           {address.length > 0 ? (
             address.map((line) => (
@@ -35,122 +41,129 @@ export default async function DatenschutzPage() {
           )}
           {legal.email && <span className="block">E-Mail: {legal.email}</span>}
         </address>
-      </Section>
-
-      <Section title="2. Überblick">
+      ),
+    },
+    {
+      title: "Überblick",
+      body: isPrivate ? (
         <p>
-          Diese Website zeigt meine Bibliothek aus Prompts, Bildern, Videos, Musik, Skills und Repos. Du kannst sie
-          ohne Konto, ohne Cookie-Banner und ohne Tracking-Cookies nutzen. Ich verarbeite nur die Daten, die für den
-          Betrieb nötig sind. Inhalte von Drittanbietern (z. B. YouTube) werden erst geladen, wenn du sie anklickst.
+          Dies ist eine private, nicht-kommerzielle Website. Öffentlich erreichbar sind nur die Startseite und diese
+          Rechtstexte. Alle weiteren Inhalte (meine Bibliothek) sind ausschließlich nach Anmeldung für mich persönlich
+          zugänglich; es gibt keine Registrierung für Besucher. Es gibt kein Kontaktformular, keinen Newsletter, keine
+          Werbung und keine Tracking-Cookies. Ich verarbeite nur die Daten, die für den technischen Betrieb nötig sind.
         </p>
-      </Section>
-
-      <Section title="3. Hosting und Server-Protokolle (Vercel)">
+      ) : (
         <p>
-          Die Website wird bei Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA gehostet. Die Server-Funktionen
-          laufen in Frankfurt am Main. Beim Aufruf verarbeitet Vercel technisch notwendige Daten, z. B. IP-Adresse,
-          Datum und Uhrzeit, aufgerufene Seite, Browser und Betriebssystem. Das dient der sicheren und stabilen
-          Auslieferung (Art. 6 Abs. 1 lit. f DSGVO). Vercel ist nach dem EU-US Data Privacy Framework zertifiziert;
-          zusätzlich gelten Standardvertragsklauseln. Mit Vercel besteht ein Vertrag zur Auftragsverarbeitung.
+          Diese Website zeigt meine Bibliothek aus Prompts, Bildern, Videos, Musik, Skills und Repos. Du kannst sie ohne
+          Tracking-Cookies nutzen. Ich verarbeite nur die Daten, die für den Betrieb nötig sind. Inhalte von
+          Drittanbietern (z. B. YouTube) werden erst geladen, wenn du sie anklickst.
         </p>
-      </Section>
-
-      <Section title="4. Datenbank, Dateien und Anmeldung (Supabase)">
+      ),
+    },
+    {
+      title: "Hosting und Server-Protokolle (Vercel)",
+      body: (
         <p>
-          Inhalte, Dateien und Konten speichert Supabase Inc. (970 Toa Payoh North #07-04, Singapur) auf Servern in
-          Frankfurt am Main (Region eu-central-1). Als Besucher legst du dort keine Daten an. Nur wer sich anmeldet (der
-          Betreiber und – sobald der Shop startet – Käufer), wird mit E-Mail-Adresse und verschlüsseltem Passwort bzw.
-          Anmelde-Code gespeichert. Für die Anmeldung setzt die Website technisch notwendige Cookies (Sitzung). Rechtsgrundlage
-          ist Art. 6 Abs. 1 lit. b und f DSGVO. Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung mit
+          Die Website wird bei Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA gehostet; die Server laufen in
+          Frankfurt am Main. Beim Aufruf verarbeitet Vercel technisch notwendige Daten, z. B. IP-Adresse, Datum und
+          Uhrzeit, aufgerufene Seite, Browser und Betriebssystem. Das dient der sicheren und stabilen Auslieferung
+          (Art. 6 Abs. 1 lit. f DSGVO). Vercel ist nach dem EU-US Data Privacy Framework zertifiziert; zusätzlich gelten
           Standardvertragsklauseln.
         </p>
-      </Section>
-
-      <Section title="5. Statistik ohne Cookies (Vercel Web Analytics)">
+      ),
+    },
+    {
+      title: "Datenbank, Dateien und Anmeldung (Supabase)",
+      body: (
         <p>
-          Um zu sehen, welche Seiten gelesen werden, nutze ich Vercel Web Analytics. Es setzt keine Cookies und speichert
-          keine IP-Adressen. Besuche werden über einen Hash gezählt, der täglich neu berechnet wird, sodass du nicht
-          wiedererkannt wirst. Erfasst werden u. a. aufgerufene Seite, Herkunftsseite, Land, Browser und Gerätetyp.
-          Rechtsgrundlage ist mein berechtigtes Interesse an einer verbesserten Website (Art. 6 Abs. 1 lit. f DSGVO).
+          Inhalte und Dateien liegen bei Supabase Inc. (970 Toa Payoh North #07-04, Singapur) auf Servern in Frankfurt am
+          Main. Als Besucher legst du dort keine Daten an. {isPrivate ? "Anmelden kann sich nur der Betreiber;" : "Nur wer sich anmeldet, wird mit E-Mail-Adresse und verschlüsseltem Passwort gespeichert;"} für
+          die Anmeldung werden technisch notwendige Cookies gesetzt (§ 25 Abs. 2 Nr. 2 TDDDG). Rechtsgrundlage ist Art. 6
+          Abs. 1 lit. f DSGVO. Für Übermittlungen außerhalb der EU gelten Standardvertragsklauseln.
         </p>
-      </Section>
-
-      <Section title="6. Speicher im Browser (localStorage)">
+      ),
+    },
+    {
+      title: "Statistik ohne Cookies (Vercel Web Analytics)",
+      body: (
         <p>
-          Der gewählte Hell-/Dunkel-Modus, die Lautstärke und der zuletzt gespielte Song werden nur in deinem Browser
-          gespeichert (localStorage) und nicht an mich übertragen. Du kannst sie jederzeit über die Browser-Einstellungen
-          löschen. Dies ist für die von dir gewünschte Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
+          Um zu sehen, wie oft die Seite aufgerufen wird, nutze ich Vercel Web Analytics. Es setzt keine Cookies und
+          speichert keine IP-Adressen; Besuche werden über einen täglich neu berechneten Hash gezählt, sodass du nicht
+          wiedererkannt wirst. Erfasst werden u. a. aufgerufene Seite, Herkunftsseite, Land, Browser und Gerätetyp
+          (Art. 6 Abs. 1 lit. f DSGVO).
         </p>
-      </Section>
-
-      <Section title="7. Eingebettete Videos und Musik (nach Klick)">
+      ),
+    },
+    {
+      title: "Speicher im Browser (localStorage)",
+      body: (
         <p>
-          Videos von YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) und Vimeo (Vimeo.com,
-          Inc., New York, USA) sowie Musik von Spotify (Spotify AB, Stockholm, Schweden) und SoundCloud (SoundCloud Global
-          Limited & Co. KG, Berlin) werden erst geladen, wenn du auf „Abspielen“ klickst. Erst dann werden Daten wie
-          deine IP-Adresse an den jeweiligen Anbieter übertragen; der Anbieter kann Cookies setzen und dein Verhalten
-          auswerten. YouTube wird im erweiterten Datenschutzmodus (youtube-nocookie.com) eingebunden. Rechtsgrundlage ist
-          deine Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Für Übermittlungen in die
-          USA gilt das EU-US Data Privacy Framework.
+          Der gewählte Hell-/Dunkel-Modus und Einstellungen des Musik-Players werden nur in deinem Browser gespeichert und
+          nicht an mich übertragen. Du kannst sie jederzeit über die Browser-Einstellungen löschen (§ 25 Abs. 2 Nr. 2
+          TDDDG).
         </p>
+      ),
+    },
+    {
+      title: "Video auf der Startseite",
+      show: youtubeIntro,
+      body: (
         <p>
-          Vorschaubilder von YouTube-Videos sowie Cover von Spotify und SoundCloud werden direkt von den Servern der
-          Anbieter geladen (z. B. i.ytimg.com). Dabei wird deine IP-Adresse an den Anbieter übermittelt, aber es werden
-          keine Cookies gesetzt und kein Player geladen (Art. 6 Abs. 1 lit. f DSGVO).
+          Das Video auf der Startseite wird von YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4,
+          Irland) bzw. Vimeo erst geladen, wenn du auf „Abspielen“ klickst. Erst dann werden Daten wie deine IP-Adresse an
+          den Anbieter übertragen; YouTube wird im erweiterten Datenschutzmodus eingebunden. Rechtsgrundlage ist deine
+          Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
         </p>
-      </Section>
-
-      <Section title="8. Inhalte von GitHub">
+      ),
+    },
+    {
+      title: "Eingebettete Videos und Musik (nach Klick)",
+      show: !isPrivate,
+      body: (
         <p>
-          Auf Seiten von Repos und Skills können Bilder aus den dort angezeigten README- und SKILL.md-Dateien direkt von
-          GitHub (GitHub Inc., San Francisco, USA) geladen werden. Dabei wird deine IP-Adresse an GitHub übermittelt
-          (Art. 6 Abs. 1 lit. f DSGVO). GitHub ist nach dem EU-US Data Privacy Framework zertifiziert.
+          Videos von YouTube und Vimeo sowie Musik von Spotify und SoundCloud werden erst geladen, wenn du auf „Abspielen“
+          klickst. Erst dann werden Daten wie deine IP-Adresse an den jeweiligen Anbieter übertragen; der Anbieter kann
+          Cookies setzen. Vorschaubilder von YouTube und Covers von Spotify/SoundCloud werden direkt von deren Servern
+          geladen. Rechtsgrundlage: Art. 6 Abs. 1 lit. a bzw. f DSGVO.
         </p>
-      </Section>
-
-      <Section title="9. Suche nach Bedeutung (KI)">
+      ),
+    },
+    {
+      title: "Einbindung in andere Websites",
+      body: (
         <p>
-          Wählst du bei einer Suche „Nach Bedeutung“, wird dein Suchbegriff – ohne IP-Adresse oder andere Angaben zu dir –
-          über das Vercel AI Gateway an OpenAI (OpenAI, L.L.C., San Francisco, USA) übermittelt und in eine Zahlenfolge
-          umgerechnet, mit der ähnliche Einträge gefunden werden. Der Suchbegriff wird von mir nicht gespeichert. Nach
-          Angaben der Anbieter werden über die API übermittelte Daten nicht zum Training verwendet. Rechtsgrundlage ist dein
-          Wunsch nach dieser Suche (Art. 6 Abs. 1 lit. b DSGVO) bzw. mein berechtigtes Interesse an einer guten Suche
-          (lit. f). Für Übermittlungen in die USA gilt das EU-US Data Privacy Framework.
+          Ausgewählte Bilder können in andere Websites des Betreibers eingebunden sein. Sie werden dann von diesem Server
+          geladen; dabei gelten die Angaben zum Hosting oben.
         </p>
-      </Section>
-
-      <Section title="10. Empfehlungen und Affiliate-Links (KI-Stack)">
-        <p>
-          Links auf der Seite „Mein KI-Stack“ führen über eine Weiterleitung dieser Website (/go/…). Dabei zähle ich nur,
-          wie oft ein Werkzeug angeklickt wurde – ohne IP-Adresse, Cookie oder sonstige Angaben zu dir. Als „Anzeige“
-          gekennzeichnete Links sind Affiliate-Links: Der jeweilige Anbieter kann nach dem Klick auf seiner eigenen Seite
-          Cookies setzen, um einen Kauf mir zuzuordnen. Dafür gilt die Datenschutzerklärung des Anbieters.
-        </p>
-      </Section>
-
-      <Section title="11. Kontakt per E-Mail">
-        <p>
-          Wenn du mir schreibst, verarbeite ich deine Angaben, um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b
-          bzw. f DSGVO), und lösche sie, wenn sie nicht mehr benötigt werden und keine Aufbewahrungspflichten bestehen.
-        </p>
-      </Section>
-
-      <Section title="12. Deine Rechte">
+      ),
+    },
+    {
+      title: "Deine Rechte",
+      body: (
         <p>
           Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der
           Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage
           berechtigter Interessen (Art. 21). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft
-          widerrufen. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. bei der Behörde
-          deines Wohnorts.
+          widerrufen. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. beim Hessischen
+          Beauftragten für Datenschutz und Informationsfreiheit oder der Behörde deines Wohnorts.
         </p>
-      </Section>
+      ),
+    },
+    {
+      title: "Änderungen",
+      body: <p>Ich passe diese Erklärung an, wenn sich die Website ändert. Es gilt die jeweils hier veröffentlichte Fassung.</p>,
+    },
+  ];
 
-      <Section title="13. Änderungen">
-        <p>
-          Ich passe diese Erklärung an, wenn sich die Website ändert (z. B. wenn ein Shop oder Newsletter hinzukommt).
-          Es gilt die jeweils hier veröffentlichte Fassung.
-        </p>
-      </Section>
+  return (
+    <LegalPage title="Datenschutzerklärung" updated={UPDATED}>
+      {parts
+        .filter((part) => part.show !== false)
+        .map((part, index) => (
+          <Section key={part.title} title={`${index + 1}. ${part.title}`}>
+            {part.body}
+          </Section>
+        ))}
     </LegalPage>
   );
 }

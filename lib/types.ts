@@ -70,6 +70,8 @@ export type LegalInfo = {
   vat_id?: string;
   w_idnr?: string;
   responsible?: string;
+  /** Private, nicht-kommerzielle Website (angepasste Rechtstexte) */
+  private?: boolean;
 };
 
 export type Profile = {
@@ -80,6 +82,8 @@ export type Profile = {
   avatar_path: string | null;
   intro_video_path: string | null;
   intro_video_url: string | null;
+  /** Intro-Video ist KI-generiert (wird gekennzeichnet) */
+  intro_video_ai: boolean;
   links: ProfileLink[];
   legal: LegalInfo;
   github_username: string | null;

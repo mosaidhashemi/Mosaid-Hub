@@ -12,7 +12,9 @@ import { safeFileName } from "@/lib/utils";
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
-const LEGAL_FIELDS: { key: keyof LegalInfo; label: string; placeholder?: string; wide?: boolean }[] = [
+type LegalTextKey = Exclude<keyof LegalInfo, "private">;
+
+const LEGAL_FIELDS: { key: LegalTextKey; label: string; placeholder?: string; wide?: boolean }[] = [
   { key: "name", label: "Vor- und Nachname *" },
   { key: "company", label: "Firma / Unternehmensname (falls vorhanden)" },
   { key: "street", label: "Straße und Hausnummer *" },
@@ -55,6 +57,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   const [videoUrl, setVideoUrl] = useState(profile.intro_video_url ?? "");
   const [legal, setLegal] = useState<LegalInfo>(profile.legal ?? {});
   const [githubUser, setGithubUser] = useState(profile.github_username ?? "");
+  const [introAi, setIntroAi] = useState(profile.intro_video_ai ?? false);
   const [avatar, setAvatar] = useState<File | null>(null);
   const [video, setVideo] = useState<File | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -112,11 +115,16 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           intro_video_url: videoUrl.trim() || null,
           avatar_path: avatarPath,
           intro_video_path: videoPath,
-          legal: Object.fromEntries(
-            Object.entries(legal)
-              .map(([key, value]) => [key, (value ?? "").trim()])
-              .filter(([, value]) => value),
-          ),
+          legal: {
+            ...Object.fromEntries(
+              Object.entries(legal)
+                .filter(([key]) => key !== "private")
+                .map(([key, value]) => [key, String(value ?? "").trim()])
+                .filter(([, value]) => value),
+            ),
+            ...(legal.private ? { private: true } : {}),
+          },
+          intro_video_ai: introAi,
           github_username: githubUser.trim().replace(/^@/, "") || null,
           updated_at: new Date().toISOString(),
         })
@@ -202,7 +210,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           <input type="file" accept="video/*" onChange={(e) => setVideo(e.target.files?.[0] ?? null)} className="text-sm" />
         </div>
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          …oder Video-Link (YouTube/Vimeo) – wird genutzt, wenn kein Video hochgeladen ist
+          …oder Video-Link (YouTube/Vimeo oder direkte MP4) – wird genutzt, wenn kein Video hochgeladen ist
           <input
             type="url"
             value={videoUrl}
@@ -210,6 +218,10 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             placeholder="https://www.youtube.com/watch?v=…"
             className="input"
           />
+        </label>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={introAi} onChange={(e) => setIntroAi(e.target.checked)} />
+          Mein Video ist KI-generiert (wird als „KI-generiert“ gekennzeichnet)
         </label>
       </div>
 
@@ -222,6 +234,18 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           Eine ladungsfähige Anschrift ist Pflicht, sobald die Seite geschäftsmäßig ist (z. B. Verkauf, Affiliate-Links,
           Werbung). Ein Postfach reicht nicht.
         </p>
+        <label className="flex items-start gap-2 text-sm md:col-span-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={Boolean(legal.private)}
+            onChange={(e) => setLegal({ ...legal, private: e.target.checked })}
+          />
+          <span>
+            Private, nicht-kommerzielle Website <span className="text-muted">(Impressum und Datenschutz werden dafür
+            angepasst – bei Verkauf, Werbung oder Affiliate-Links wieder ausschalten)</span>
+          </span>
+        </label>
         {LEGAL_FIELDS.map((field) => (
           <label key={field.key} className={`flex flex-col gap-1 text-sm ${field.wide ? "md:col-span-2" : ""}`}>
             {field.label}

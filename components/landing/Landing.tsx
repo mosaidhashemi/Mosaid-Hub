@@ -2,14 +2,13 @@
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { Thumb } from "@/components/hub/Thumb";
-import { VideoPlayer } from "@/components/hub/VideoPlayer";
-import { VideoEmbedFacade } from "@/components/hub/YouTubeFacade";
+import { IntroVideo } from "@/components/hub/IntroVideo";
+import { introPoster, introVideoSource } from "@/lib/intro-video";
 import {
   isImageMime,
   itemFileUrl,
   itemThumbUrl,
   profileMediaUrl,
-  videoEmbedUrl,
   videoThumbnail,
   videoThumbnailHd,
 } from "@/lib/media";
@@ -28,8 +27,8 @@ export function landingImage(item: Item) {
 
 /** Startseite für Besucher: Intro-Video, kurzer Text und ausgewählte Bilder. */
 export function Landing({ profile, items }: { profile: Profile | null; items: Item[] }) {
-  const embed = videoEmbedUrl(profile?.intro_video_url);
-  const hasVideo = Boolean(profile?.intro_video_path || embed);
+  const hasVideo = Boolean(introVideoSource(profile));
+  const poster = introPoster(profile);
   const images = items.map((item) => ({ item, image: landingImage(item) })).filter((x) => x.image);
 
   return (
@@ -62,22 +61,7 @@ export function Landing({ profile, items }: { profile: Profile | null; items: It
 
         {hasVideo && (
           <div className="glass rounded-[26px] p-2 shadow-[0_0_60px_-20px_rgb(139_92_246)]">
-            {profile?.intro_video_path ? (
-              <div className="overflow-hidden rounded-[20px]">
-                <VideoPlayer src={profileMediaUrl("video", profile.updated_at)} />
-              </div>
-            ) : (
-              embed && (
-                <div className="aspect-video overflow-hidden rounded-[20px] bg-black">
-                  <VideoEmbedFacade
-                    embedUrl={embed}
-                    title="Mein Video"
-                    thumb={videoThumbnailHd(profile?.intro_video_url)}
-                    thumbFallback={videoThumbnail(profile?.intro_video_url) ?? undefined}
-                  />
-                </div>
-              )
-            )}
+            <IntroVideo profile={profile} poster={poster} />
           </div>
         )}
       </section>

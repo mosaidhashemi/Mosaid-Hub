@@ -42,6 +42,15 @@ function parseUrl(url: string | null | undefined): URL | null {
   }
 }
 
+/** Direkter Link auf eine Videodatei (z. B. /video/intro.mp4 oder https://…/clip.mp4)? */
+export function directVideoUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const path = url.split(/[?#]/)[0];
+  if (!/\.(mp4|webm|mov|m4v)$/i.test(path)) return null;
+  if (url.startsWith("/") && !url.startsWith("//")) return url;
+  return /^https:\/\//.test(url) ? url : null;
+}
+
 /** Direkter Link auf eine Audiodatei (z. B. …/song.mp3 oder /musik/song.mp3 auf der Website)? */
 export function directAudioUrl(url: string | null | undefined): string | null {
   if (url && url.startsWith("/") && !url.startsWith("//")) {

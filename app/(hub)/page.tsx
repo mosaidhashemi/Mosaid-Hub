@@ -1,10 +1,12 @@
 import { Brain, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { FilterChips, Pagination } from "@/components/hub/FilterChips";
+import { IntroVideo } from "@/components/hub/IntroVideo";
 import { ActivityPanel, ProfilePanel, StatsPanel } from "@/components/hub/SidePanels";
 import { ItemGrid } from "@/components/ItemCard";
 import { Landing } from "@/components/landing/Landing";
 import { aiAvailable, embedQuery, toVector } from "@/lib/ai";
+import { introPoster, introVideoSource } from "@/lib/intro-video";
 import { countByType, getProfile, listItems, listTags, recentActivity, semanticSearch } from "@/lib/items";
 import { buildQuery, first, type RawSearchParams } from "@/lib/search-params";
 import { getSessionInfo } from "@/lib/supabase/server";
@@ -112,6 +114,15 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="order-first flex flex-col gap-6 xl:order-none">
+        {isAdmin && introVideoSource(profile) && (
+          <div className="glass rounded-[24px] p-1.5">
+            <IntroVideo
+              profile={profile}
+              variant="compact"
+              poster={introPoster(profile)}
+            />
+          </div>
+        )}
         {isAdmin ? <ActivityPanel items={activity} /> : <ProfilePanel profile={profile} />}
         <div className="hidden xl:block">
           <StatsPanel counts={counts} />

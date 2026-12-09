@@ -8,7 +8,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
  * APIs prüfen ihren Zugriff selbst (öffentliche Einträge bzw. API-Schlüssel).
  */
 const PUBLIC_PATHS = ["/", "/impressum", "/datenschutz", "/ki-hinweis", "/admin/login", "/robots.txt", "/sitemap.xml"];
-const PUBLIC_PREFIXES = ["/auth/", "/api/", "/musik/", "/opengraph-image", "/apple-icon"];
+const PUBLIC_PREFIXES = ["/auth/", "/api/", "/musik/", "/video/", "/opengraph-image", "/apple-icon"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
