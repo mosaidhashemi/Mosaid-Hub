@@ -8,12 +8,15 @@ import {
   FolderOpen,
   Layers,
   LayoutGrid,
+  Mic,
+  MonitorPlay,
   ListChecks,
   Music,
   Puzzle,
   Settings,
   Sparkles,
   Star,
+  Users,
   WandSparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +40,13 @@ const PUBLIC_NAV: NavItem[] = [
   { href: "/sammlungen", label: "Sammlungen", icon: FolderOpen, match: (p) => p.startsWith("/sammlungen") },
   { href: "/stack", label: "KI-Stack", icon: Layers, match: (p) => p.startsWith("/stack") },
   { href: "/favoriten", label: "Favoriten", icon: Star, match: (p) => p.startsWith("/favoriten") },
+];
+
+/** Eigene Leiste: Stimmen, Influencer und YouTube-Links nach Nischen */
+const INSPIRATION_NAV: NavItem[] = [
+  { href: "/creator?art=stimme", label: "Stimmen", icon: Mic, match: (p, t) => p === "/creator" && t === "stimme" },
+  { href: "/creator?art=influencer", label: "Influencer", icon: Users, match: (p, t) => p === "/creator" && t === "influencer" },
+  { href: "/creator?art=youtube", label: "YouTube", icon: MonitorPlay, match: (p, t) => p === "/creator" && t === "youtube" },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -79,7 +89,8 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
-  const type = useSearchParams().get("type");
+  const params = useSearchParams();
+  const type = params.get("type") ?? params.get("art");
   return (
     <nav className="flex flex-col gap-1.5">
       {PUBLIC_NAV.map((item) => (
@@ -87,6 +98,14 @@ export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
       ))}
       {isAdmin && (
         <>
+          <div className="mx-4 mb-1 mt-4 flex items-center gap-2">
+            <span className="h-px flex-1 bg-line" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Inspiration</span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+          {INSPIRATION_NAV.map((item) => (
+            <NavLink key={item.href} item={item} active={item.match(pathname, type)} />
+          ))}
           <div className="mx-4 my-3 h-px bg-line" />
           {ADMIN_NAV.map((item) => (
             <NavLink key={item.href} item={item} active={item.match(pathname, type)} />
@@ -100,8 +119,9 @@ export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
 /** Kompakte Navigation für kleine Bildschirme */
 export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
-  const type = useSearchParams().get("type");
-  const items = isAdmin ? [...PUBLIC_NAV, ...ADMIN_NAV] : PUBLIC_NAV;
+  const params = useSearchParams();
+  const type = params.get("type") ?? params.get("art");
+  const items = isAdmin ? [...PUBLIC_NAV, ...INSPIRATION_NAV, ...ADMIN_NAV] : PUBLIC_NAV;
   return (
     <nav className="scroll-thin flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden">
       {items.map((item) => {
