@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { FileText, Music, Plus, Upload, X } from "lucide-react";
+import { FileText, Music, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createItem, MODEL_SUGGESTIONS, titleFrom, typeForFile } from "@/lib/client-items";
@@ -10,22 +10,10 @@ import { audioEmbed, directAudioUrl, musicServiceName } from "@/lib/media";
 import { createClient } from "@/lib/supabase/client";
 import { useObjectUrl } from "@/lib/use-object-url";
 import type { Collection } from "@/lib/types";
+import { readTransfer } from "@/lib/transfer";
 import { parseTags } from "@/lib/utils";
 
 const QUICK_MODELS = ["Midjourney", "GPT Image", "Flux", "Kling", "Veo", "Suno", "ChatGPT"];
-
-export function NewPostButton({ collections }: { collections: Collection[] }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-gradient">
-        <Plus className="h-4 w-4" strokeWidth={2.5} />
-        <span className="hidden sm:inline">Neuer Beitrag</span>
-      </button>
-      {open && <NewPostModal collections={collections} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
 
 function FileThumb({ file, onRemove }: { file: File; onRemove: () => void }) {
   const url = useObjectUrl(file, file.type.startsWith("image/") || file.type.startsWith("video/"));
@@ -51,22 +39,48 @@ function FileThumb({ file, onRemove }: { file: File; onRemove: () => void }) {
   );
 }
 
-export function NewPostModal({ collections, onClose }: { collections: Collection[]; onClose: () => void }) {
+/** Vorbelegung, z. B. nach Drag & Drop, Einfügen oder „Teilen“ */
+export type NewPostInitial = { files?: File[]; prompt?: string; url?: string; title?: string; note?: string };
+
+export function NewPostModal({
+  collections,
+  onClose,
+  initial,
+}: {
+  collections: Collection[];
+  onClose: () => void;
+  initial?: NewPostInitial;
+}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(initial?.files?.slice(0, 20) ?? []);
   const [dragging, setDragging] = useState(false);
-  const [title, setTitle] = useState("");
-  const [prompt, setPrompt] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [prompt, setPrompt] = useState(initial?.prompt ?? "");
   const [model, setModel] = useState("");
   const [tags, setTags] = useState("");
   const [collectionId, setCollectionId] = useState("");
-  const [externalUrl, setExternalUrl] = useState("");
+  const [externalUrl, setExternalUrl] = useState(initial?.url ?? "");
   const [linkInfo, setLinkInfo] = useState<LinkInfo | null>(null);
   const [aiGenerated, setAiGenerated] = useState(false);
   const [aiTouched, setAiTouched] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Vorbelegten Link (YouTube, Spotify …) gleich erkennen
+  const initialUrl = initial?.url;
+  useEffect(() => {
+    if (!initialUrl) return;
+    let active = true;
+    fetchLinkInfo(initialUrl).then((info) => {
+      if (!active || !info) return;
+      setLinkInfo(info);
+      if (info.title) setTitle((current) => current || info.title || "");
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialUrl]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !status && onClose();
@@ -173,6 +187,7 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
           <X className="h-4 w-4" />
         </button>
         <h2 className="mb-6 text-2xl font-bold">Neuer Beitrag hinzufügen</h2>
+        {initial?.note && <p className="-mt-3 mb-5 rounded-xl border border-line bg-hover p-3 text-sm text-muted">{initial.note}</p>}
 
         <div
           onDragOver={(e) => {
@@ -184,6 +199,14 @@ export function NewPostModal({ collections, onClose }: { collections: Collection
             e.preventDefault();
             setDragging(false);
             addFiles(e.dataTransfer.files);
+            if (!e.dataTransfer.files.length) {
+              const dropped = readTransfer(e.dataTransfer);
+              if (dropped.url && !externalUrl) {
+                setExternalUrl(dropped.url);
+                detectLink(dropped.url);
+              }
+              if (dropped.text && !prompt) setPrompt(dropped.text);
+            }
           }}
           onClick={() => inputRef.current?.click()}
           className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-9 text-center transition ${

@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { copyText } from "@/lib/transfer";
 
 export function CopyButton({
   text,
@@ -21,16 +22,7 @@ export function CopyButton({
   async function copy(event: React.MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const area = document.createElement("textarea");
-      area.value = text;
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand("copy");
-      area.remove();
-    }
+    await copyText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
@@ -41,9 +33,16 @@ export function CopyButton({
     <button
       type="button"
       onClick={copy}
+      // Ziehen statt klicken: Text direkt in ChatGPT, Midjourney & Co. ablegen
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.setData("text/plain", text);
+        event.dataTransfer.effectAllowed = "copy";
+      }}
+      title={label ? "Klicken zum Kopieren – oder in ein anderes Fenster ziehen" : "Kopieren (oder ziehen)"}
       className={`btn btn-glass ${sizeClass} ${iconRight ? "justify-between" : ""} ${className}`}
       aria-live="polite"
-      {...(label ? {} : { "aria-label": copied ? "Kopiert" : "Kopieren", title: "Kopieren" })}
+      {...(label ? {} : { "aria-label": copied ? "Kopiert" : "Kopieren" })}
     >
       {!iconRight && <Icon className="h-3.5 w-3.5" />}
       {label ? (copied ? "Kopiert" : label) : null}

@@ -23,6 +23,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
   const [categories, bookmarks] = await Promise.all([listLinkCategories(supabase), listBookmarks(supabase)]);
   return (
     <LinkBoard
+      key={sharedUrl ?? "links"}
       categories={categories}
       bookmarks={bookmarks}
       kind={isBookmarkKind(art) ? art : null}

@@ -24,6 +24,18 @@ async function sha256Hex(value: string) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Neuen API-Schlüssel anlegen – gespeichert wird nur der Hash, der Schlüssel ist nur jetzt sichtbar. */
+export async function createApiKey(name: string, scope: "read" | "write") {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const key = `mh_${base64url(bytes)}`;
+  const { error } = await createClient()
+    .from("api_keys")
+    .insert({ name: name.trim() || "Website", prefix: key.slice(0, 10), key_hash: await sha256Hex(key), scope });
+  if (error) throw new Error(error.message);
+  return key;
+}
+
 export function ApiKeys({ keys }: { keys: ApiKeyRow[] }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -36,14 +48,14 @@ export function ApiKeys({ keys }: { keys: ApiKeyRow[] }) {
     event.preventDefault();
     setError(null);
     setBusy(true);
-    const bytes = new Uint8Array(32);
-    crypto.getRandomValues(bytes);
-    const key = `mh_${base64url(bytes)}`;
-    const { error: insertError } = await createClient()
-      .from("api_keys")
-      .insert({ name: name.trim() || "Website", prefix: key.slice(0, 10), key_hash: await sha256Hex(key), scope });
+    let key: string;
+    try {
+      key = await createApiKey(name, scope);
+    } catch (err) {
+      setBusy(false);
+      return setError((err as Error).message);
+    }
     setBusy(false);
-    if (insertError) return setError(insertError.message);
     setCreated(key);
     setName("");
     router.refresh();

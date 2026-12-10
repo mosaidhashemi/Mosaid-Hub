@@ -45,8 +45,9 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/admin/login";
     url.search = "";
     // Nach dem Anmelden zurück zur gewünschten Seite
-    url.searchParams.set("weiter", `${pathname}${search}`);
-    return NextResponse.redirect(url);
+    // Geteilte Inhalte (POST) nach dem Login auf der Teilen-Seite fortsetzen; 303 macht aus POST ein GET
+    url.searchParams.set("weiter", pathname === "/teilen/empfang" ? "/teilen" : `${pathname}${search}`);
+    return NextResponse.redirect(url, request.method === "GET" || request.method === "HEAD" ? 307 : 303);
   }
 
   return response;
@@ -55,6 +56,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Überall dort, wo die Sitzung gebraucht wird – nicht für statische Dateien, Embed und öffentliche API
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|embed\\.js|embed|api/v1|api/mcp|api/cron|go/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw\\.js|icons/|embed\\.js|embed|api/v1|api/mcp|api/cron|go/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

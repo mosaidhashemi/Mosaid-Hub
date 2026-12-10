@@ -1,4 +1,5 @@
 import { Analytics } from "@vercel/analytics/next";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import type { Metadata, Viewport } from "next";
 import { MiniPlayer } from "@/components/music/MiniPlayer";
 import { MusicPlayerProvider } from "@/components/music/MusicPlayerProvider";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </MusicPlayerProvider>
         {/* Statistik ohne Cookies */}
         <Analytics />
+        <ServiceWorker />
       </body>
     </html>
   );

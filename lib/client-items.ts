@@ -93,7 +93,8 @@ export type NewItemInput = {
 
 /** Suche nach Bedeutung aktualisieren (läuft im Hintergrund weiter, auch nach Seitenwechsel). */
 export function refreshEmbedding(ids: string[]) {
-  if (!ids.length) return;
+  // Nur auf der Website (die Browser-Erweiterung hat keinen Hub-Login per Cookie; dort per „Nachberechnen“)
+  if (!ids.length || typeof location === "undefined" || !location.protocol.startsWith("http")) return;
   fetch("/api/ai/embed", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -1,19 +1,10 @@
 import type { NextRequest } from "next/server";
+import { isBlockedHost } from "@/lib/net";
 import { getSessionInfo } from "@/lib/supabase/server";
 
 export const maxDuration = 15;
 
 const MAX_BYTES = 600_000;
-
-/** Keine Anfragen an interne Adressen (Schutz vor Missbrauch des Servers). */
-function isBlockedHost(hostname: string) {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return true;
-  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(host)) return true;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
-  if (host === "::1" || /^f[cd][0-9a-f]{2}:/.test(host) || host.startsWith("fe80:")) return true;
-  return false;
-}
 
 function decode(text: string) {
   return text

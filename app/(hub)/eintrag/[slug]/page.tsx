@@ -7,6 +7,7 @@ import { cache } from "react";
 import { DeleteItemButton } from "@/components/admin/DeleteItemButton";
 import { AiBadge } from "@/components/AiBadge";
 import { CopyButton } from "@/components/CopyButton";
+import { ImageCopyButton } from "@/components/ImageCopyButton";
 import { RepoInspector, SkillInspector } from "@/components/hub/CodeInspector";
 import { CollectionPicker } from "@/components/hub/CollectionPicker";
 import { FavoriteButton } from "@/components/hub/FavoriteButton";
@@ -273,6 +274,9 @@ export default async function ItemPage({ params, searchParams }: Props) {
                       <Link href={`/studio?remix=${item.id}`} className="btn btn-gradient w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">
                         Ergänzen / Remixen <WandSparkles className="h-5 w-5" />
                       </Link>
+                    )}
+                    {file && isImageMime(item.file_mime) && (
+                      <ImageCopyButton url={file} className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base" />
                     )}
                     {file && (
                       <a href={`${file}&download=1`} className="btn btn-glass w-full justify-between !rounded-2xl !px-5 !py-3 !text-base">

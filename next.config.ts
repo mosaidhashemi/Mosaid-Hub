@@ -38,6 +38,14 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
       },
       {
+        // Service Worker immer frisch laden, damit Updates sofort greifen
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+      {
         source: "/embed.js",
         headers: [
           { key: "Access-Control-Allow-Origin", value: "*" },

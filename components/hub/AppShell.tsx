@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { MobileNav, SidebarNav } from "@/components/hub/SidebarNav";
-import { NewPostButton } from "@/components/hub/NewPostModal";
+import { NewPostLauncher } from "@/components/hub/NewPostLauncher";
 import { ThemeToggle } from "@/components/hub/ThemeToggle";
 import { PlayMyMusicButton } from "@/components/music/PlayMyMusicButton";
 import { getProfile, listCollectionsBasic } from "@/lib/items";
@@ -35,7 +35,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
             />
           </form>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
-            {isAdmin && <NewPostButton collections={collections} />}
+            {isAdmin && <NewPostLauncher collections={collections} />}
             <PlayMyMusicButton />
             <ThemeToggle />
             {isAdmin ? (

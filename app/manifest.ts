@@ -21,11 +21,17 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    // Android: Links aus anderen Apps über „Teilen → Creative Hub“ in der Link-Bibliothek speichern
+    // Android: „Teilen → Creative Hub“ für Fotos, Videos, Musik, Texte und Links (Service Worker nimmt sie an)
     share_target: {
-      action: "/links",
-      method: "GET",
-      params: { title: "title", text: "text", url: "url" },
+      action: "/teilen/empfang",
+      method: "POST",
+      enctype: "multipart/form-data",
+      params: {
+        title: "title",
+        text: "text",
+        url: "url",
+        files: [{ name: "media", accept: ["image/*", "video/*", "audio/*", ".mp3", ".m4a", ".wav", ".pdf", ".txt", ".md", ".json", ".csv"] }],
+      },
     },
     // Lange auf das App-Symbol drücken → direkt dorthin springen
     shortcuts: [
