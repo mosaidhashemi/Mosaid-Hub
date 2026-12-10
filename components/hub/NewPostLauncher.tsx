@@ -7,6 +7,9 @@ import { NewPostModal, type NewPostInitial } from "@/components/hub/NewPostModal
 import { dragHasContent, isEmptyPayload, readTransfer, type TransferPayload } from "@/lib/transfer";
 import type { Collection } from "@/lib/types";
 
+/** Ereignis, mit dem z. B. die Handy-Leiste „Neuer Beitrag“ öffnet */
+export const NEW_POST_EVENT = "hub:new-post";
+
 /** Bild von einer fremden Seite über den Server holen (umgeht CORS); null, wenn das nicht geht. */
 async function fetchRemoteFile(url: string): Promise<File | null> {
   try {
@@ -111,6 +114,9 @@ export function NewPostLauncher({ collections }: { collections: Collection[] }) 
       void open(payload);
     };
 
+    const onNewPost = () => setInitial({});
+
+    window.addEventListener(NEW_POST_EVENT, onNewPost);
     window.addEventListener("dragstart", onDragStart);
     window.addEventListener("dragend", onDragEnd);
     window.addEventListener("dragenter", onDragEnter);
@@ -119,6 +125,7 @@ export function NewPostLauncher({ collections }: { collections: Collection[] }) 
     window.addEventListener("drop", onDrop);
     window.addEventListener("paste", onPaste);
     return () => {
+      window.removeEventListener(NEW_POST_EVENT, onNewPost);
       window.removeEventListener("dragstart", onDragStart);
       window.removeEventListener("dragend", onDragEnd);
       window.removeEventListener("dragenter", onDragEnter);
@@ -134,7 +141,8 @@ export function NewPostLauncher({ collections }: { collections: Collection[] }) 
       <button
         type="button"
         onClick={() => setInitial({})}
-        className="btn btn-gradient"
+        // Auf dem Handy sitzt „+“ in der Leiste unten
+        className="btn btn-gradient hidden lg:inline-flex"
         title="Neuer Beitrag – oder einfach Dateien, Bilder und Links ins Fenster ziehen bzw. mit ⌘/Strg+V einfügen"
       >
         <Plus className="h-4 w-4" strokeWidth={2.5} />

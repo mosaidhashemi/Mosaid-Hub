@@ -50,7 +50,7 @@ export function MiniPlayer() {
     <>
       {/* Platzhalter, damit die Leiste keine Inhalte verdeckt */}
       <div aria-hidden className="h-28 shrink-0" />
-      <div className="fixed inset-x-0 bottom-0 z-40 px-2 pb-2 sm:px-4 sm:pb-4" role="region" aria-label="Musik-Player">
+      <div className="mini-player fixed inset-x-0 bottom-0 z-40 px-2 pb-2 sm:px-4 sm:pb-4" role="region" aria-label="Musik-Player">
         <div className="glass-frame mx-auto flex max-w-4xl items-center gap-3 rounded-[22px] px-3 py-2.5 sm:gap-4 sm:px-4">
           <Link
             href={track.href}

@@ -33,7 +33,7 @@ export function Landing({ profile, items }: { profile: Profile | null; items: It
 
   return (
     <div className="flex flex-col gap-14">
-      <section className={`grid items-center gap-8 ${hasVideo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]" : ""}`}>
+      <section className={`grid grid-cols-1 items-center gap-8 ${hasVideo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]" : ""}`}>
         <div className="flex flex-col gap-5">
           {profile?.avatar_path && (
             <img

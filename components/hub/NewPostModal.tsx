@@ -173,7 +173,7 @@ export function NewPostModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm"
+      className="hub-dialog fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && !status && onClose()}
     >
       <div className="glass-frame relative w-full max-w-2xl rounded-[26px] p-6 sm:p-8" role="dialog" aria-modal="true">
@@ -186,7 +186,7 @@ export function NewPostModal({
         >
           <X className="h-4 w-4" />
         </button>
-        <h2 className="mb-6 text-2xl font-bold">Neuer Beitrag hinzufügen</h2>
+        <h2 className="mb-6 pr-12 text-2xl font-bold">Neuer Beitrag hinzufügen</h2>
         {initial?.note && <p className="-mt-3 mb-5 rounded-xl border border-line bg-hover p-3 text-sm text-muted">{initial.note}</p>}
 
         <div

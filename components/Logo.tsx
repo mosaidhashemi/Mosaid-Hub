@@ -26,7 +26,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5" aria-label={BRAND.full}>
       <LogoMark />
-      <span className="text-[17px] font-extrabold tracking-[0.06em]">
+      <span className="whitespace-nowrap text-[17px] font-extrabold tracking-[0.06em]">
         {BRAND.primary} <span className="font-semibold text-muted">{BRAND.secondary}</span>
       </span>
     </Link>

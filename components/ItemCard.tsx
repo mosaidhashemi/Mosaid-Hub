@@ -135,7 +135,7 @@ export function ItemGrid({
   // Alle abspielbaren Songs dieser Ansicht bilden die Warteschlange
   const tracks = toTracks(items);
   return (
-    <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
       {items.map((item) => (
         <ItemCard key={item.id} item={item} isAdmin={isAdmin} newTab={newTab} tracks={tracks} publicView={publicView} />
       ))}

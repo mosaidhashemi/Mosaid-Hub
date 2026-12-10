@@ -82,7 +82,7 @@ export function ItemPreview({ item, className = "", big = false }: { item: Item;
         “
       </span>
       <p
-        className={`relative whitespace-pre-wrap break-words text-text/90 ${
+        className={`relative whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-text/90 ${
           item.type === "data" ? "font-mono" : ""
         } ${big ? "line-clamp-[9] text-xl leading-relaxed" : "line-clamp-5 text-[13px] leading-relaxed"}`}
       >

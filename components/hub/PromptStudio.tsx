@@ -209,7 +209,7 @@ export function PromptStudio({ parent, collections }: { parent: StudioParent | n
                 <img src={preview} alt="" className="h-full w-full object-cover" />
               )
             ) : (
-              <div className="grid h-full place-items-center bg-[radial-gradient(90%_90%_at_20%_10%,rgb(56_189_248/0.22),transparent_60%),radial-gradient(90%_90%_at_90%_90%,rgb(167_139_250/0.3),transparent_60%)] p-8 text-center text-sm text-muted">
+              <div className="grid h-full place-items-end bg-[radial-gradient(90%_90%_at_20%_10%,rgb(56_189_248/0.22),transparent_60%),radial-gradient(90%_90%_at_90%_90%,rgb(167_139_250/0.3),transparent_60%)] p-4 text-center text-xs text-muted sm:place-items-center sm:p-8 sm:text-sm">
                 Erzeuge das Bild/Video mit deinem Generator und lade das Ergebnis hier hoch – oder speichere nur den Prompt.
               </div>
             )}

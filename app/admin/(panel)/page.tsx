@@ -30,9 +30,10 @@ export default async function AdminItemsPage({ searchParams }: { searchParams: P
           <h1 className="text-2xl font-bold">Einträge</h1>
           <p className="text-sm text-muted">{result.total} insgesamt (öffentlich und privat)</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Handy: eine wischbare Zeile statt vier Reihen Knöpfe */}
+        <div className="scroll-thin -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {ITEM_TYPES.map((t) => (
-            <Link key={t} href={`/admin/neu?type=${t}`} className="btn btn-ghost">
+            <Link key={t} href={`/admin/neu?type=${t}`} className="btn btn-ghost shrink-0">
               + {TYPE_LABELS[t].singular}
             </Link>
           ))}

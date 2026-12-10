@@ -22,6 +22,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // Handy: Leiste unten berücksichtigt die Home-Leiste des iPhones (safe-area)
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#eef2fa" },
     { media: "(prefers-color-scheme: dark)", color: "#070a14" },

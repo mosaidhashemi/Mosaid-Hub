@@ -462,7 +462,7 @@ export function CreatorBoard({
 
       {draft && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm"
+          className="hub-dialog fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm"
           onMouseDown={(e) => e.target === e.currentTarget && !busy && setDraft(null)}
         >
           <form onSubmit={save} className="glass-frame relative flex w-full max-w-xl flex-col gap-4 rounded-[26px] p-6">

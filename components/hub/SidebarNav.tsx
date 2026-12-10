@@ -26,7 +26,7 @@ import {
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-type NavItem = {
+export type NavItem = {
   href: string;
   label: string;
   icon: React.ElementType;
@@ -35,7 +35,7 @@ type NavItem = {
   external?: boolean;
 };
 
-const PUBLIC_NAV: NavItem[] = [
+export const PUBLIC_NAV: NavItem[] = [
   { href: "/", label: "Galerie", icon: LayoutGrid, match: (p, t) => p === "/" && !["prompt", "music", "skill", "repo"].includes(t ?? "") },
   { href: "/?type=prompt", label: "Prompts", icon: Sparkles, match: (p, t) => p === "/" && t === "prompt" },
   { href: "/?type=music", label: "Musik", icon: Music, match: (p, t) => p === "/" && t === "music" },
@@ -47,14 +47,14 @@ const PUBLIC_NAV: NavItem[] = [
 ];
 
 /** Eigene Leiste: Stimmen, Influencer und YouTube-Links nach Nischen */
-const INSPIRATION_NAV: NavItem[] = [
+export const INSPIRATION_NAV: NavItem[] = [
   { href: "/creator?art=stimme", label: "Stimmen", icon: Mic, match: (p, t) => p === "/creator" && t === "stimme" },
   { href: "/creator?art=influencer", label: "Influencer", icon: Users, match: (p, t) => p === "/creator" && t === "influencer" },
   { href: "/creator?art=youtube", label: "YouTube", icon: MonitorPlay, match: (p, t) => p === "/creator" && t === "youtube" },
 ];
 
 /** Eigene Leiste: Link-Bibliothek für Websites, Tools und Wissen */
-const LINKS_NAV: NavItem[] = [
+export const LINKS_NAV: NavItem[] = [
   { href: "/links?art=website", label: "Websites", icon: Globe, match: (p, t) => p === "/links" && t === "website" },
   { href: "/links?art=tool", label: "Tools", icon: Wrench, match: (p, t) => p === "/links" && t === "tool" },
   { href: "/links?art=wissen", label: "Wissen", icon: BookOpen, match: (p, t) => p === "/links" && t === "wissen" },
@@ -70,7 +70,7 @@ function GroupTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-const ADMIN_NAV: NavItem[] = [
+export const ADMIN_NAV: NavItem[] = [
   { href: "/studio", label: "Prompt-Studio", icon: WandSparkles, match: (p) => p.startsWith("/studio") },
   {
     href: "/admin",
@@ -134,33 +134,6 @@ export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
           ))}
         </>
       )}
-    </nav>
-  );
-}
-
-/** Kompakte Navigation für kleine Bildschirme */
-export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const type = params.get("type") ?? params.get("art");
-  const items = isAdmin ? [...PUBLIC_NAV, ...INSPIRATION_NAV, ...LINKS_NAV, ...ADMIN_NAV] : PUBLIC_NAV;
-  return (
-    <nav className="scroll-thin flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden">
-      {items.map((item) => {
-        const Icon = item.icon;
-        const active = item.match(pathname, type);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
-            className={`chip ${active ? "chip-active" : ""}`}
-          >
-            <Icon className="h-4 w-4" strokeWidth={1.8} />
-            {item.label}
-          </Link>
-        );
-      })}
     </nav>
   );
 }
