@@ -190,3 +190,32 @@ export async function setItemCollections(supabase: SupabaseClient, itemId: strin
     if (error) throw new Error(error.message);
   }
 }
+
+export type DeletableItem = { id: string; file_path: string | null; thumb_path: string | null };
+
+/**
+ * Löscht Einträge samt ihren Dateien im Speicher.
+ * Gelöscht wird nur, was im eigenen Ordner `items/{id}/` liegt (auch ältere, ersetzte Uploads) –
+ * Links auf Website-Dateien (/musik/…) oder fremde URLs bleiben unangetastet.
+ */
+export async function deleteItems(supabase: SupabaseClient, items: DeletableItem[]) {
+  if (!items.length) return 0;
+  const ids = items.map((item) => item.id);
+  const { error } = await supabase.from("items").delete().in("id", ids);
+  if (error) throw new Error(error.message);
+
+  const paths = new Set<string>();
+  await Promise.all(
+    items.map(async (item) => {
+      const folder = `items/${item.id}`;
+      for (const path of [item.file_path, item.thumb_path]) {
+        if (path && path.startsWith(`${folder}/`)) paths.add(path);
+      }
+      const { data } = await supabase.storage.from(MEDIA_BUCKET).list(folder, { limit: 1000 });
+      for (const file of data ?? []) if (file.id && file.name) paths.add(`${folder}/${file.name}`);
+    }),
+  );
+  // Dateien sind Nebensache: Scheitert das Aufräumen, ist der Eintrag trotzdem weg.
+  if (paths.size) await supabase.storage.from(MEDIA_BUCKET).remove([...paths]).catch(() => {});
+  return ids.length;
+}

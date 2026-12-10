@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { DeleteItemButton } from "@/components/admin/DeleteItemButton";
 import { AiBadge } from "@/components/AiBadge";
 import { CopyButton } from "@/components/CopyButton";
 import { RepoInspector, SkillInspector } from "@/components/hub/CodeInspector";
@@ -309,6 +310,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
                       <Pencil className="h-3.5 w-3.5" /> Bearbeiten
                     </Link>
                     <FavoriteButton itemId={item.id} initial={item.is_featured} withLabel className="btn btn-glass btn-sm" />
+                    <DeleteItemButton item={item} redirectTo="/" className="btn btn-danger btn-sm ml-auto" />
                   </div>
                   <CollectionPicker itemId={item.id} collections={collections} selected={selected} />
                 </div>

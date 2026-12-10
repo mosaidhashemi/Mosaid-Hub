@@ -7,6 +7,7 @@ import { MEDIA_BUCKET } from "@/lib/env";
 import { parseGitHubUrl } from "@/lib/github";
 import { fetchLinkInfo, fetchReadme, fetchSkillMarkdown, type LinkInfo } from "@/lib/link-info";
 import { isAudioMime, isImageMime, isUrlPath, isVideoMime, itemFileUrl, itemThumbUrl } from "@/lib/media";
+import { DeleteItemButton } from "@/components/admin/DeleteItemButton";
 import { mimeFor, refreshEmbedding, setItemCollections, suggestMetadata } from "@/lib/client-items";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_SKILL_TOOLS, splitFrontmatter } from "@/lib/skill";
@@ -654,6 +655,7 @@ export function ItemForm({
         <button type="button" onClick={() => router.push("/admin")} className="btn btn-ghost" disabled={busy}>
           Abbrechen
         </button>
+        {item && <DeleteItemButton item={item} redirectTo="/admin" className="btn btn-danger ml-auto" />}
       </div>
     </form>
   );

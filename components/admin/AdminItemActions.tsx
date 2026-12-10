@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MEDIA_BUCKET } from "@/lib/env";
-import { isUrlPath } from "@/lib/media";
+import { deleteItems } from "@/lib/client-items";
 import { createClient } from "@/lib/supabase/client";
 import type { Item } from "@/lib/types";
 
@@ -23,16 +22,12 @@ export function AdminItemActions({ item }: { item: Item }) {
   async function remove() {
     if (!confirm(`„${item.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.`)) return;
     setBusy(true);
-    const supabase = createClient();
-    const { error } = await supabase.from("items").delete().eq("id", item.id);
-    if (error) {
-      setBusy(false);
-      alert(`Fehler: ${error.message}`);
-      return;
+    try {
+      await deleteItems(createClient(), [item]);
+    } catch (error) {
+      alert(`Fehler: ${error instanceof Error ? error.message : String(error)}`);
     }
-    // Nur Dateien im Speicher löschen – keine Links auf Website-Dateien (z. B. /musik/…)
-    const paths = [item.file_path, item.thumb_path].filter((p): p is string => Boolean(p) && !isUrlPath(p));
-    if (paths.length) await supabase.storage.from(MEDIA_BUCKET).remove(paths);
+    setBusy(false);
     router.refresh();
   }
 

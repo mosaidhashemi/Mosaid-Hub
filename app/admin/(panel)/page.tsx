@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminItemActions } from "@/components/admin/AdminItemActions";
+import { BulkCheckbox, BulkSelectProvider } from "@/components/admin/BulkSelect";
 import { ItemPreview } from "@/components/ItemPreview";
 import { TypeBadge } from "@/components/TypeBadge";
 import { listItems } from "@/lib/items";
@@ -73,34 +74,37 @@ export default async function AdminItemsPage({ searchParams }: { searchParams: P
           </Link>
         </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-          {result.items.map((item) => (
-            <li key={item.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+        <BulkSelectProvider items={result.items.map(({ id, title, file_path, thumb_path }) => ({ id, title, file_path, thumb_path }))}>
+          <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+            {result.items.map((item) => (
+              <li key={item.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+                <BulkCheckbox id={item.id} title={item.title} />
               <Link href={`/admin/${item.id}`} className="block h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                <ItemPreview item={item} />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <TypeBadge type={item.type} />
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${item.is_public ? "bg-success/15 text-success" : "bg-surface-2 text-muted"}`}
-                  >
-                    {item.is_public ? "Öffentlich" : "Privat"}
-                  </span>
-                  {item.is_featured && (
-                    <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">Highlight</span>
-                  )}
-                  <span className="text-xs text-muted">{formatDate(item.created_at)}</span>
-                </div>
-                <Link href={`/admin/${item.id}`} className="mt-1 block truncate font-semibold hover:text-accent">
-                  {item.title}
+                  <ItemPreview item={item} />
                 </Link>
-                {item.prompt && <p className="truncate font-mono text-xs text-muted">{item.prompt}</p>}
-              </div>
-              <AdminItemActions item={item} />
-            </li>
-          ))}
-        </ul>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <TypeBadge type={item.type} />
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${item.is_public ? "bg-success/15 text-success" : "bg-surface-2 text-muted"}`}
+                    >
+                      {item.is_public ? "Öffentlich" : "Privat"}
+                    </span>
+                    {item.is_featured && (
+                      <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">Highlight</span>
+                    )}
+                    <span className="text-xs text-muted">{formatDate(item.created_at)}</span>
+                  </div>
+                  <Link href={`/admin/${item.id}`} className="mt-1 block truncate font-semibold hover:text-accent">
+                    {item.title}
+                  </Link>
+                  {item.prompt && <p className="truncate font-mono text-xs text-muted">{item.prompt}</p>}
+                </div>
+                <AdminItemActions item={item} />
+              </li>
+            ))}
+          </ul>
+        </BulkSelectProvider>
       )}
 
       {totalPages > 1 && (

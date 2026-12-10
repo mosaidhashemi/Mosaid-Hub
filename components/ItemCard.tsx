@@ -1,5 +1,6 @@
 import { Eye, Lock, Pencil, Star, WandSparkles } from "lucide-react";
 import Link from "next/link";
+import { DeleteItemButton } from "@/components/admin/DeleteItemButton";
 import { AiBadge } from "@/components/AiBadge";
 import { CopyButton } from "@/components/CopyButton";
 import { FavoriteButton } from "@/components/hub/FavoriteButton";
@@ -111,6 +112,7 @@ export function ItemCard({
               <Link href={`/studio?remix=${item.id}`} className="btn btn-glass btn-sm !px-2.5" title="Ergänzen / Remixen">
                 <WandSparkles className="h-3.5 w-3.5" />
               </Link>
+              <DeleteItemButton item={item} variant="icon" />
             </>
           )}
         </div>
