@@ -21,8 +21,15 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
+    // Android: Links aus anderen Apps über „Teilen → Creative Hub“ in der Link-Bibliothek speichern
+    share_target: {
+      action: "/links",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    },
     // Lange auf das App-Symbol drücken → direkt dorthin springen
     shortcuts: [
+      { name: "Link speichern", url: "/links?neu=1", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Prompts", url: "/?type=prompt", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Prompt-Studio", url: "/studio", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Musik", url: "/?type=music", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },

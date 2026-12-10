@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PlayButton } from "@/components/music/PlayButton";
+import { ColorPicker } from "@/components/ui/ColorPicker";
 import { mimeFor } from "@/lib/client-items";
 import {
   guessKind,
@@ -610,26 +611,6 @@ export function CreatorBoard({
           </form>
         </div>
       )}
-    </div>
-  );
-}
-
-function ColorPicker({ value, onChange }: { value: string; onChange: (color: string) => void }) {
-  return (
-    <div className="flex flex-col gap-1 text-sm">
-      Farbe
-      <div className="flex flex-wrap gap-1.5">
-        {NICHE_COLORS.map((color) => (
-          <button
-            key={color}
-            type="button"
-            onClick={() => onChange(color)}
-            className={`h-7 w-7 rounded-full border-2 transition ${value === color ? "scale-110 border-white" : "border-transparent"}`}
-            style={{ background: color }}
-            aria-label={`Farbe ${color}`}
-          />
-        ))}
-      </div>
     </div>
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  BookOpen,
   Bot,
   Clapperboard,
   Code2,
   FolderGit2,
   FolderOpen,
+  Globe,
   Layers,
   LayoutGrid,
   Mic,
@@ -18,6 +20,7 @@ import {
   Star,
   Users,
   WandSparkles,
+  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -48,6 +51,23 @@ const INSPIRATION_NAV: NavItem[] = [
   { href: "/creator?art=influencer", label: "Influencer", icon: Users, match: (p, t) => p === "/creator" && t === "influencer" },
   { href: "/creator?art=youtube", label: "YouTube", icon: MonitorPlay, match: (p, t) => p === "/creator" && t === "youtube" },
 ];
+
+/** Eigene Leiste: Link-Bibliothek für Websites, Tools und Wissen */
+const LINKS_NAV: NavItem[] = [
+  { href: "/links?art=website", label: "Websites", icon: Globe, match: (p, t) => p === "/links" && t === "website" },
+  { href: "/links?art=tool", label: "Tools", icon: Wrench, match: (p, t) => p === "/links" && t === "tool" },
+  { href: "/links?art=wissen", label: "Wissen", icon: BookOpen, match: (p, t) => p === "/links" && t === "wissen" },
+];
+
+function GroupTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-4 mb-1 mt-4 flex items-center gap-2">
+      <span className="h-px flex-1 bg-line" />
+      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{children}</span>
+      <span className="h-px flex-1 bg-line" />
+    </div>
+  );
+}
 
 const ADMIN_NAV: NavItem[] = [
   { href: "/studio", label: "Prompt-Studio", icon: WandSparkles, match: (p) => p.startsWith("/studio") },
@@ -98,12 +118,12 @@ export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
       ))}
       {isAdmin && (
         <>
-          <div className="mx-4 mb-1 mt-4 flex items-center gap-2">
-            <span className="h-px flex-1 bg-line" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Inspiration</span>
-            <span className="h-px flex-1 bg-line" />
-          </div>
+          <GroupTitle>Inspiration</GroupTitle>
           {INSPIRATION_NAV.map((item) => (
+            <NavLink key={item.href} item={item} active={item.match(pathname, type)} />
+          ))}
+          <GroupTitle>Wissen &amp; Links</GroupTitle>
+          {LINKS_NAV.map((item) => (
             <NavLink key={item.href} item={item} active={item.match(pathname, type)} />
           ))}
           <div className="mx-4 my-3 h-px bg-line" />
@@ -121,7 +141,7 @@ export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const type = params.get("type") ?? params.get("art");
-  const items = isAdmin ? [...PUBLIC_NAV, ...INSPIRATION_NAV, ...ADMIN_NAV] : PUBLIC_NAV;
+  const items = isAdmin ? [...PUBLIC_NAV, ...INSPIRATION_NAV, ...LINKS_NAV, ...ADMIN_NAV] : PUBLIC_NAV;
   return (
     <nav className="scroll-thin flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden">
       {items.map((item) => {
